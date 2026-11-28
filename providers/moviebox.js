@@ -469,6 +469,10 @@ function extractPolicyResource(signCookie) {
 }
 
 // src/moviebox/index.js
+function isMovieBoxEpisodicType(mediaType) {
+  const normalized = String(mediaType || "").trim().toLowerCase().replace(/[ _]+/g, "-");
+  return ["tv", "tv-series", "series", "show", "anime", "anime-series", "episodic"].includes(normalized);
+}
 function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
   return __async(this, null, function* () {
     console.log(`[MovieBox] Querying streams for TMDB: ${tmdbId}, Type: ${mediaType}`);
@@ -478,7 +482,8 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
     let subjects = yield searchMovieBox(details.title);
     console.log(`[MovieBox] Search "${details.title}" returned ${subjects.length} candidates`);
     console.log(`[MovieBox] Candidate titles: ${subjects.slice(0, 12).map((item) => `${item.title || "(untitled)"} [type ${item.subjectType}, ${item.year || item.releaseDate || "year unknown"}]`).join("; ")}`);
-    const requestedSeason = mediaType === "tv" ? seasonNum : null;
+    const isEpisodic = isMovieBoxEpisodicType(mediaType);
+    const requestedSeason = isEpisodic ? seasonNum : null;
     let bestMatch = findBestMatch(subjects, details.title, details.year, mediaType, requestedSeason);
     if (!bestMatch && details.originalTitle && details.originalTitle !== details.title) {
       subjects = yield searchMovieBox(details.originalTitle);
@@ -487,8 +492,8 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
     }
     if (bestMatch) {
       console.log(`[MovieBox] Matched "${bestMatch.title}" (${bestMatch.year || "year unknown"})`);
-      const s = mediaType === "tv" ? seasonNum : 0;
-      const e = mediaType === "tv" ? episodeNum : 0;
+      const s = isEpisodic ? seasonNum : 0;
+      const e = isEpisodic ? episodeNum : 0;
       return yield getStreamLinks(bestMatch.subjectId, s, e, details.title, mediaType);
     }
     console.log(`[MovieBox] No matching content found for: ${details.title}`);
@@ -660,15 +665,31 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
       try {
         const playUrlV2 = `${API_BASE}/wefeed-mobile-bff/subject-api/play-info/v2?subjectId=${encodeURIComponent(item.id)}&se=${season}&ep=${episode}`;
         const playV2Res = await movieBoxRequest("GET", playUrlV2, null);
-        const playRes = playV2Res && playV2Res.data && playV2Res.data.data ? playV2Res : await movieBoxRequest("GET", `${API_BASE}/wefeed-mobile-bff/subject-api/play-info?subjectId=${encodeURIComponent(item.id)}&se=${season}&ep=${episode}`, null);
-        const returnedPlaybackVariants = playRes && playRes.data && playRes.data.data && Array.isArray(playRes.data.data.streams)
-          ? playRes.data.data.streams.length
-          : 0;
+        let playRes = playV2Res;
+        let streamsList = playRes && playRes.data && playRes.data.data && Array.isArray(playRes.data.data.streams)
+          ? playRes.data.data.streams
+          : [];
+        const hasUsableV2Streams = streamsList.some((stream) => {
+          const url = stream && (extractPolicyResource(stream.signCookie) || stream.url || "");
+          return !!url && !isMovieBoxPlaceholderUrl(url) && !isUnsupportedMovieBoxHost(url);
+        });
+        // Some catalog entries return an empty/notice-only v2 response while
+        // the legacy play-info endpoint still has the exact requested episode.
+        if (!hasUsableV2Streams) {
+          const legacyPlayRes = await movieBoxRequest("GET", `${API_BASE}/wefeed-mobile-bff/subject-api/play-info?subjectId=${encodeURIComponent(item.id)}&se=${season}&ep=${episode}`, null);
+          const legacyStreams = legacyPlayRes && legacyPlayRes.data && legacyPlayRes.data.data && Array.isArray(legacyPlayRes.data.data.streams)
+            ? legacyPlayRes.data.data.streams
+            : [];
+          if (legacyStreams.length) {
+            playRes = legacyPlayRes;
+            streamsList = legacyStreams;
+          }
+        }
+        const returnedPlaybackVariants = streamsList.length;
         console.log(`[MovieBox] Subject ${subjectIndex + 1}/${subjectIds.length} (${item.lang || "Original"}) returned ${returnedPlaybackVariants} play-info streams`);
         let hasValidStream = false;
         if (playRes && playRes.data && playRes.data.data) {
           const playData = playRes.data.data;
-          const streamsList = playData.streams;
           if (Array.isArray(streamsList) && streamsList.length > 0) {
             for (const stream of streamsList) {
               const rawStreamUrl = stream.url || "";
@@ -703,7 +724,11 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
           if (!hasValidStream) {
             const resourceUrls = [
               movieBoxResourceListUrl(item.id, season, episode),
-              movieBoxResourceListFallbackUrl(item.id, season, episode)
+              movieBoxResourceListFallbackUrl(item.id, season, episode),
+              // Collection-style catalogs sometimes ignore the episode-scoped
+              // list but expose the same exact se/ep rows in their base listing.
+              // Results below are still required to match the requested SxE.
+              movieBoxResourceListUrl(item.id, 0, 0)
             ];
             const resourceCandidates = (await Promise.all(
               resourceUrls.map((resourceUrl) => movieBoxRequest("GET", resourceUrl, null))
