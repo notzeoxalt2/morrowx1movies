@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.8",
+  "version": "1.7.14",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -75,7 +75,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.6.6",
+      "version": "1.6.11",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -277,15 +277,15 @@
     {
       "id": "hdhub4u",
       "name": "HDHub4u",
-      "description": "Direct links from HDHub4u with high-speed download support",
-      "version": "1.6.1",
+      "description": "Temporarily disabled after three representative Morrow catalog checks returned no results; source retained for repair.",
+      "version": "1.6.2",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/hdhub4u.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": true,
       "formats": [
         "mp4",
@@ -462,9 +462,9 @@
     },
     {
       "id": "castle",
-      "name": "≡ƒÅ░ Castle",
-      "description": "Multi Lang provider",
-      "version": "1.6.1",
+      "name": "Castle",
+      "description": "Castle with exact title/year selection and season-local episode matching.",
+      "version": "1.6.3",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -556,7 +556,7 @@
     {
       "id": "desiflix",
       "name": "DesiFlix",
-      "description": "Bollywood, Hollywood, and South Indian movies, in Dual Language",
+      "description": "Temporarily disabled after repeated Morrow runtime execution failures; source retained for repair.",
       "version": "1.6.1",
       "author": "Nuvio Team",
       "supportedTypes": [
@@ -564,7 +564,7 @@
         "tv"
       ],
       "filename": "providers/desiflix.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": false,
       "formats": [
         "mp4",
@@ -728,8 +728,8 @@
     {
       "id": "netmirror",
       "name": "NetMirror",
-      "description": "Netflix | Prime | Disney",
-      "version": "1.6.1",
+      "description": "NetMirror with exact title, season, and episode selection across supported catalogs.",
+      "version": "1.6.3",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",

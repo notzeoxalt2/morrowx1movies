@@ -74,6 +74,9 @@ var API_HOSTS = [
   "https://api6sg.aoneroom.com",
   "https://api.inmoviebox.com"
 ];
+// Keep the last responding API mirror first. Requests remain signed for the
+// selected host and the rest of the mirrors stay available as fallbacks.
+var preferredApiHost = API_BASE;
 var KEY_B64_DEFAULT = "NzZpUmwwN3MweFNOOWpxbUVXQXQ3OUVCSlp1bElRSXNWNjRGWnIyTw==";
 var KEY_B64_ALT = "WHFuMm5uTzQxL0w5Mm8xaXVYaFNMSFRiWHZZNFo1Wlo2Mm04bVNMQQ==";
 var TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49";
@@ -109,6 +112,7 @@ var selectedTimezone = "";
 var gaid = "";
 var forwardedIp = "";
 var bearerToken = null;
+var pendingTokenPromise = null;
 function decodeJwtExpiry(token) {
   try {
     const parts = token.split(".");
@@ -132,9 +136,19 @@ function isTokenValid(token) {
   return exp > Date.now() / 1e3 + 3600;
 }
 function getCachedToken() {
+  if (isTokenValid(bearerToken)) return Promise.resolve(bearerToken);
+  if (pendingTokenPromise) return pendingTokenPromise;
+  pendingTokenPromise = fetchVisitorToken();
+  return pendingTokenPromise.then((token) => {
+    pendingTokenPromise = null;
+    return token;
+  }, (error) => {
+    pendingTokenPromise = null;
+    throw error;
+  });
+}
+function fetchVisitorToken() {
   return __async(this, null, function* () {
-    if (isTokenValid(bearerToken))
-      return bearerToken;
     console.log("[MovieBox] Fetching a fresh visitor session...");
     // Match the current MovieBox-TUI client: visitor-login is the primary
     // session bootstrap. The old ranking-list x-user fallback can return a
@@ -272,7 +286,8 @@ function movieBoxRequest(_0, _1) {
       const parsed = new URL(url);
       if (API_HOSTS.includes(parsed.origin)) {
         const path = `${parsed.pathname}${parsed.search}${parsed.hash}`;
-        const start = Math.max(0, API_HOSTS.indexOf(parsed.origin));
+        const preferredIndex = API_HOSTS.indexOf(preferredApiHost);
+        const start = preferredIndex >= 0 ? preferredIndex : Math.max(0, API_HOSTS.indexOf(parsed.origin));
         requestUrls = API_HOSTS.slice(start).concat(API_HOSTS.slice(0, start)).map((host) => `${host}${path}`);
       }
     } catch (e) {}
@@ -339,6 +354,10 @@ function movieBoxRequest(_0, _1) {
           return null;
         }
         const text = yield res.text();
+        try {
+          const successfulHost = new URL(requestUrl).origin;
+          if (API_HOSTS.includes(successfulHost)) preferredApiHost = successfulHost;
+        } catch (e) {}
         let parsed = null;
         try {
           parsed = JSON.parse(text);
@@ -390,13 +409,90 @@ function fetchTmdbDetails(tmdbId, mediaType) {
         title: mediaType === "movie" ? data.title || data.original_title : data.name || data.original_name,
         year: (data.release_date || data.first_air_date || "").substring(0, 4),
         imdbId: (_a = data.external_ids) == null ? void 0 : _a.imdb_id,
-        originalTitle: data.original_title || data.original_name
+        originalTitle: data.original_title || data.original_name,
+        seasons: Array.isArray(data.seasons) ? data.seasons.map((season) => ({
+          seasonNumber: Number(season.season_number || 0),
+          episodeCount: Number(season.episode_count || 0)
+        })) : []
       };
     } catch (e) {
       console.error("[MovieBox TMDB Error]", e.message);
       return null;
     }
   });
+}
+function getAbsoluteEpisodeNumber(seasons, seasonNumber, episodeNumber) {
+  if (!Array.isArray(seasons) || seasonNumber <= 1 || episodeNumber <= 0)
+    return null;
+  const counts = new Map(seasons.map((season) => [Number(season.seasonNumber), Number(season.episodeCount)]));
+  let absoluteEpisode = episodeNumber;
+  for (let season = 1; season < seasonNumber; season++) {
+    const count = counts.get(season);
+    if (!Number.isFinite(count) || count <= 0)
+      return null;
+    absoluteEpisode += count;
+  }
+  return absoluteEpisode;
+}
+function repairMovieBoxLanguageEncoding(value) {
+  if (typeof value !== "string" || !/[ÃÂâÐÑØÙà¤]/u.test(value)) return value;
+  try {
+    const codePoints = Array.from(value, (character) => character.codePointAt(0));
+    if (codePoints.some((codePoint) => codePoint > 255)) return value;
+    const encoded = codePoints.map((codePoint) => `%${codePoint.toString(16).padStart(2, "0")}`).join("");
+    const decoded = decodeURIComponent(encoded);
+    return decoded && !decoded.includes("\uFFFD") ? decoded : value;
+  } catch (_) {
+    return value;
+  }
+}
+function getMovieBoxDubLanguage(dub) {
+  const read = (value) => {
+    if (typeof value === "string" && value.trim()) return value.trim();
+    if (value && typeof value === "object") {
+      for (const key of ["lanName", "languageName", "name", "label", "language", "lang", "code"]) {
+        const nested = read(value[key]);
+        if (nested) return nested;
+      }
+    }
+    return "";
+  };
+  const rawValue = [
+    dub.lanName, dub.languageName, dub.language, dub.lan, dub.lang,
+    dub.languageCode, dub.langCode, dub.lanCode, dub.title, dub.name, dub.code
+  ].map(read).find(Boolean) || "Unknown";
+  const raw = repairMovieBoxLanguageEncoding(rawValue);
+  const suffix = raw.match(/\s+(dub|sub)$/i)?.[1];
+  const base = suffix ? raw.replace(/\s+(dub|sub)$/i, "").trim() : raw;
+  const aliases = {
+    en: "English", eng: "English", english: "English",
+    hi: "Hindi", hin: "Hindi", hindi: "Hindi", in: "Hindi",
+    ja: "Japanese", jpn: "Japanese", jp: "Japanese", japanese: "Japanese",
+    zh: "Chinese", zho: "Chinese", chinese: "Chinese",
+    fr: "French", fra: "French", french: "French",
+    es: "Spanish", spa: "Spanish", spanish: "Spanish",
+    esla: "Spanish (Latin America)", "spanish latin america": "Spanish (Latin America)", español: "Spanish",
+    pt: "Portuguese", por: "Portuguese", portuguese: "Portuguese", português: "Portuguese",
+    ptbr: "Portuguese (Brazil)", "portuguese brazil": "Portuguese (Brazil)",
+    de: "German", deu: "German", german: "German",
+    ko: "Korean", kor: "Korean", korean: "Korean",
+    ru: "Russian", rus: "Russian", russian: "Russian",
+    ar: "Arabic", ara: "Arabic", arabic: "Arabic", العربية: "Arabic",
+    it: "Italian", ita: "Italian", italian: "Italian",
+    th: "Thai", tha: "Thai", thai: "Thai",
+    vi: "Vietnamese", vie: "Vietnamese", vietnamese: "Vietnamese",
+    id: "Indonesian", ind: "Indonesian", indonesian: "Indonesian", "bahasa indonesia": "Indonesian",
+    ms: "Malay", msa: "Malay", malay: "Malay",
+    te: "Telugu", tel: "Telugu", ta: "Tamil", tam: "Tamil",
+    bn: "Bengali", ben: "Bengali", বাংলা: "Bengali", tr: "Turkish", tur: "Turkish",
+    "हिन्दी": "Hindi", "हिंदी": "Hindi", "中文": "Chinese", "ไทย": "Thai",
+    "русский": "Russian", "français": "French", "tiếng việt": "Vietnamese",
+    "اردو": "Urdu", "ਪੰਜਾਬੀ": "Punjabi", filipino: "Filipino", kiswahili: "Swahili",
+    "bahasa melayu": "Malay"
+  };
+  const normalizedBase = base.toLowerCase().replace(/[_-]+/g, " ").trim();
+  const language = aliases[normalizedBase.replace(/\s+/g, " ")] || base;
+  return suffix ? `${language} ${suffix[0].toUpperCase()}${suffix.slice(1).toLowerCase()}` : language;
 }
 function normalizeTitle(s) {
   if (!s)
@@ -494,7 +590,18 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
       console.log(`[MovieBox] Matched "${bestMatch.title}" (${bestMatch.year || "year unknown"})`);
       const s = isEpisodic ? seasonNum : 0;
       const e = isEpisodic ? episodeNum : 0;
-      return yield getStreamLinks(bestMatch.subjectId, s, e, details.title, mediaType);
+      const localStreams = yield getStreamLinks(bestMatch.subjectId, s, e, details.title, mediaType);
+      if (localStreams.length || !isEpisodic)
+        return localStreams;
+      const absoluteEpisode = getAbsoluteEpisodeNumber(details.seasons, Number(seasonNum), Number(episodeNum));
+      if (!absoluteEpisode || absoluteEpisode === episodeNum)
+        return localStreams;
+      console.log(`[MovieBox] Season-local S${s}E${e} had no streams; trying show-wide episode ${absoluteEpisode}`);
+      const absoluteStreams = yield getStreamLinks(bestMatch.subjectId, 1, absoluteEpisode, details.title, mediaType);
+      return absoluteStreams.map((stream) => ({
+        ...stream,
+        title: String(stream.title || '').replace(`S1E${absoluteEpisode}`, `S${s}E${e}`)
+      }));
     }
     console.log(`[MovieBox] No matching content found for: ${details.title}`);
     return [];
@@ -642,12 +749,20 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
     let originalLang = "Original";
     const dubs = subjectData.dubs;
     if (Array.isArray(dubs)) {
+      const seenSubjectIds = new Set([String(subjectId)]);
       dubs.forEach((dub) => {
-        if (dub.subjectId == subjectId) {
-          originalLang = dub.lanName || "Original";
-        } else {
-          subjectIds.push({ id: dub.subjectId, lang: dub.lanName });
+        if (!dub || typeof dub !== "object") return;
+        const dubId = dub.subjectId != null ? dub.subjectId : dub.id;
+        if (dubId == null || String(dubId).trim() === "") return;
+        const normalizedId = String(dubId);
+        const language = getMovieBoxDubLanguage(dub);
+        if (normalizedId === String(subjectId)) {
+          originalLang = language || "Original";
+          return;
         }
+        if (seenSubjectIds.has(normalizedId)) return;
+        seenSubjectIds.add(normalizedId);
+        subjectIds.push({ id: dubId, lang: language });
       });
     }
     subjectIds.unshift({ id: subjectId, lang: originalLang });
@@ -663,8 +778,15 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
       const itemStreams = [];
       let recoveryAttempts = 0;
       try {
+        const subjectUrl = `${API_BASE}/wefeed-mobile-bff/subject-api/get?subjectId=${encodeURIComponent(item.id)}`;
         const playUrlV2 = `${API_BASE}/wefeed-mobile-bff/subject-api/play-info/v2?subjectId=${encodeURIComponent(item.id)}&se=${season}&ep=${episode}`;
-        const playV2Res = await movieBoxRequest("GET", playUrlV2, null);
+        // Details and playback data are independent; fetch them together so
+        // each language variant avoids an unnecessary network round trip.
+        const [detailRes, playV2Res] = await Promise.all([
+          movieBoxRequest("GET", subjectUrl, null),
+          movieBoxRequest("GET", playUrlV2, null)
+        ]);
+        const itemSubjectData = detailRes && detailRes.data && detailRes.data.data || {};
         let playRes = playV2Res;
         let streamsList = playRes && playRes.data && playRes.data.data && Array.isArray(playRes.data.data.streams)
           ? playRes.data.data.streams
@@ -705,7 +827,8 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
               const qualNum = parseQualityNumber(qualLabel);
               const quality = qualNum ? `${qualNum}p` : "Auto";
               const streamId = stream.id || `${item.id}|${season}|${episode}`;
-              const subtitles = await fetchSubtitles(item.id, streamId, item.lang);
+              const subtitles = [];
+              const movieBoxCaptionLookup = { subjectId: item.id, streamId, lang: item.lang };
               itemStreams.push({
                 name: "MovieBox",
                 title: `${mediaTitle}${season > 0 ? ` S${season}E${episode}` : ""} (${item.lang}) - ${quality} [${formatType}]`,
@@ -715,7 +838,9 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
                   "Referer": MOVIEBOX_STREAM_REFERER,
                   "User-Agent": userAgent
                 }, signCookie ? { "Cookie": signCookie.split(";").map((part) => part.trim()).filter(Boolean).join("; ") } : {}),
+                language: item.lang,
                 subtitles,
+                movieBoxCaptionLookup,
                 provider: "moviebox"
               });
               hasValidStream = true;
@@ -751,7 +876,9 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
             console.log(`[MovieBox] Resource fallback returned ${fallbackItems.length} episode entries: ${fallbackSummary}`);
             let detectors = playData.resourceDetectors;
             if (!Array.isArray(detectors)) {
-              detectors = subjectData.resourceDetectors;
+              detectors = Array.isArray(itemSubjectData.resourceDetectors)
+                ? itemSubjectData.resourceDetectors
+                : subjectData.resourceDetectors;
             }
             if (Array.isArray(detectors)) {
               for (const detector of detectors) {
@@ -812,7 +939,8 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
               const quality = qualityNumber ? `${qualityNumber}p` : "Auto";
               if (itemStreams.some((stream) => stream.url === resourceUrl))
                 continue;
-              const subtitles = await fetchSubtitles(item.id, resourceId, item.lang);
+              const subtitles = [];
+              const movieBoxCaptionLookup = { subjectId: item.id, streamId: resourceId, lang: item.lang };
               itemStreams.push({
                 name: "MovieBox",
                 title: `${mediaTitle}${season > 0 ? ` S${season}E${episode}` : ""} (${item.lang}) - ${quality} [${getFormatType(resourceUrl)}]`,
@@ -821,7 +949,9 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
                 // Recovered direct CDN files reject the API-site Referer and
                 // can return 429; upstream MovieBox-TUI forwards UA only here.
                 headers: { "User-Agent": userAgent },
+                language: item.lang,
                 subtitles,
+                movieBoxCaptionLookup,
                 provider: "moviebox"
               });
               hasValidStream = true;
@@ -852,12 +982,32 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
       return qb - qa;
     });
     const uniqueStreams = [];
-    const seenStreamUrls = new Set();
+    const seenStreamKeys = new Set();
     for (const stream of allStreams) {
-      if (!stream.url || isMovieBoxPlaceholderUrl(stream.url) || isUnsupportedMovieBoxHost(stream.url) || seenStreamUrls.has(stream.url))
+      const languageKey = String(stream.language || "Original").trim().toLocaleLowerCase();
+      const streamKey = `${stream.url}\n${languageKey}`;
+      if (!stream.url || isMovieBoxPlaceholderUrl(stream.url) || isUnsupportedMovieBoxHost(stream.url) || seenStreamKeys.has(streamKey))
         continue;
-      seenStreamUrls.add(stream.url);
+      seenStreamKeys.add(streamKey);
       uniqueStreams.push(stream);
+    }
+    // Caption lookups are optional. Do not hold playable streams while slow
+    // subtitle mirrors retry; audio-language variants remain immediately usable.
+    const captionLookups = Promise.all(uniqueStreams.map(async (stream) => {
+      const lookup = stream.movieBoxCaptionLookup;
+      delete stream.movieBoxCaptionLookup;
+      if (!lookup) return [stream, []];
+      try { return [stream, await fetchSubtitles(lookup.subjectId, lookup.streamId, lookup.lang)]; }
+      catch (_) { return [stream, []]; }
+    }));
+    let captionTimer;
+    const captions = yield Promise.race([
+      captionLookups,
+      new Promise((resolve) => { captionTimer = setTimeout(() => resolve(null), 900); })
+    ]);
+    if (captionTimer) clearTimeout(captionTimer);
+    if (Array.isArray(captions)) {
+      captions.forEach(([stream, subtitles]) => { stream.subtitles = subtitles; });
     }
     return uniqueStreams;
   });
@@ -880,13 +1030,15 @@ function fetchSubtitles(subjectId, streamId, langLabel) {
         if (!cap.url || seen.has(cap.url))
           return;
         seen.add(cap.url);
-        const language = index === 0
+        const rawLanguage = index === 0
           ? cap.language || cap.lanName || cap.lan || "en"
           : cap.lan || cap.lanName || cap.language || "en";
+        const language = repairMovieBoxLanguageEncoding(String(rawLanguage));
+        const subtitleLabel = repairMovieBoxLanguageEncoding(String(cap.lanName || cap.language || cap.lan || "Subtitle"));
         subtitles.push({
           url: cap.url,
           language,
-          name: `${cap.lanName || cap.language || cap.lan || "Subtitle"} (${langLabel})`,
+          name: `${subtitleLabel} (${repairMovieBoxLanguageEncoding(String(langLabel || "Original"))})`,
           headers: { "Referer": API_BASE }
         });
       });

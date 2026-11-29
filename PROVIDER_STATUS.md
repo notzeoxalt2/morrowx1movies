@@ -1,10 +1,25 @@
 # Provider verification status
 
-Updated 2026-11-29. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained.
+Updated 2026-11-30. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained.
+
+## November 30 series matching and provider cleanup (manifest 1.7.14)
+
+NetMirror 1.6.3 now resolves its confirmed live API host first, requires a normalized exact show-title match, selects the requested season and episode, and accepts the player’s `ok` or `otp` status only when it includes an HTTP(S) media URL. It rejects response metadata that identifies a different title or episode. In the Morrow runtime, Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned the exact episode source but failed native decode in that sample. That decode failure is recorded separately from title matching.
+
+Castle 1.6.3 now requires an exact normalized title match and refuses ambiguous or mismatched results. For sites that number episodes across an entire series, it also maps season-local episode numbers using TMDB season counts. The Morrow runtime selected and decoded Naruto Shippuden S20E1 at 720p; earlier exact samples decoded Breaking Bad S5E1 and The Mandalorian S3E1. Breaking Bad S1E1 timed out in one run, so these checks do not certify every title or episode.
+
+MovieBox 1.6.11 also received a current three-title Morrow check: Fight Club decoded, Breaking Bad S5E1 returned Original Audio and Hindi Dub, and The Mandalorian S3E1 returned exact episode-labeled Hindi, Original Audio, and Spanish (Latin America) sources. The decode limit was one source for the provider, so only the movie sample was decoded in this pass.
+
+DesiFlix and HDHub4u are disabled in the manifest while their adapter files remain in the repository. DesiFlix had 1,000/1,000 execution timeouts in the broad November 27 Morrow matrix and repeated timeouts in the follow-up batch. HDHub4u returned zero sources in three current Morrow checks. Re-enable either only after a current matching title yields a verified playable source. 4KHDHub remains enabled, as requested, because it has decoded 2160p playback evidence.
+
 
 ## November 29 MovieBox episode lookup update (MovieBox 1.6.6)
 
 MovieBox now treats `tv`, `tv-series`, `series`, `show`, `anime`, `anime-series`, and `episodic` requests as episode lookups, preserving the selected season and episode through candidate matching and stream requests. When the exact play-info v2 response has no usable stream, it tries the legacy exact-episode play-info route; if that also yields no usable stream, resource lookup checks both season/episode-scoped routes and the unscoped series collection. Collection rows are still accepted only when their explicit season and episode exactly match the request. Movies keep their previous path. The current Morrow runtime check decoded Fight Club; the Mandalorian S1E1 attempt timed out before the provider returned, so this run does not independently certify the episode path end to end.
+
+## November 29 MovieBox language, season-coordinate and startup update (MovieBox 1.6.10, manifest 1.7.11)
+
+MovieBox reads dub IDs and labels from alternate API fields, and now includes a structured `language` value so Morrow can present audio variants by language. When a season-local episode lookup returns no playable source, it derives the show-wide episode number from TMDB season counts and retries that coordinate. Details and play-info requests run concurrently; the adapter keeps the last successful API mirror first for subsequent requests and shares concurrent visitor-session bootstraps. Caption lookups run concurrently after stream discovery. The mapping logic passed five cases; a prior Morrow-runtime check decoded Breaking Bad S5E1 and Supernatural S6E4, while the latest three-title concurrent recheck timed out on the first two titles and found no catalog match for The Mandalorian. Live language display and startup timing for this request path remain unconfirmed.
 
 ## November 29 availability cleanup (manifest 1.7.8)
 
@@ -27,7 +42,7 @@ Kept 4KHDHub enabled because the same Morrow runtime decoded a 2160p sample; it 
 | CinemaCity | Disabled in manifest 1.7.8 after 0 playable results in the 2026-11-27 Morrow-runtime audit; site was blocked with HTTP 403. |
 | Dahmermovies | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | DAHMERMOVIES-4K | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| HDHub4u | Existing adapter; complete correct-content/native playback coverage not yet certified. |
+| HDHub4u | Disabled in manifest 1.7.13 after three current Morrow checks returned zero sources; source retained for a later endpoint repair. |
 | MoviesDrive | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | MoviesMod | Disabled in manifest 1.7.8 after the 2026-11-27 audit found redirect/ad-shortener destinations instead of a validated stream. |
 | Movies4u | Existing adapter; complete correct-content/native playback coverage not yet certified. |
@@ -35,18 +50,18 @@ Kept 4KHDHub enabled because the same Morrow runtime decoded a 2160p sample; it 
 | AllMovieLand | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | Kisskh | Exact identity and episode adapter changes need final live verification. |
 | PlayIMDb | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| Castle | Existing adapter; complete correct-content/native playback coverage not yet certified. |
+| Castle | Updated in manifest 1.7.14; exact title/year matching, no first-result fallback, and TMDB season-count mapping for source APIs with series-global episode numbers. Naruto Shippuden S20E1 decoded at 720p; Breaking Bad S5E1 and The Mandalorian S3E1 decoded in the previous runtime matrix. Not all seasons/providers are certified. |
 | CineFreak | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | 1Shows | Exact catalog and media checks updated; no current selected native source verified. |
 | CTGMovies | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| DesiFlix | Existing adapter; complete correct-content/native playback coverage not yet certified. |
+| DesiFlix | Disabled in manifest 1.7.13 after 1,000/1,000 timed-out executions in the broad Morrow matrix and repeated follow-up errors; source retained. |
 | Einthustan | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | FibWatch | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | Goated | Disabled in manifest 1.7.8 after 0 playable results in the 2026-11-27 Morrow-runtime audit; upstream speedracelight API returned HTTP 523. |
 | GramCinema | Disabled in manifest 1.7.8 after 0 playable results in the 2026-11-27 Morrow-runtime audit; current adapter path requires a token/login unavailable to this integration. |
 | MovieBlast | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | Movix VF | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| NetMirror | Existing adapter; complete correct-content/native playback coverage not yet certified. |
+| NetMirror | Updated in manifest 1.7.14; confirmed live resolver prioritized, exact show/season/episode selection, and player title/episode checks. Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned a matching source but did not decode in one sample. |
 | Purstream | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | VidFast | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | VidLove | Existing adapter; complete correct-content/native playback coverage not yet certified. |
