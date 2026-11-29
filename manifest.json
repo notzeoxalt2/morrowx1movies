@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.14",
+  "version": "1.7.15",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -141,96 +141,6 @@
       ]
     },
     {
-      "id": "videasy",
-      "name": "VidEasy",
-      "description": "Videasy streaming with encrypted TMDB ID support for movies and TV shows",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/videasy.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/7LHYMtVV/videasy.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "showbox",
-      "name": "ShowBox",
-      "description": "ShowBox streaming with multiple quality options and versions",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/showbox.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "mkv",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/8c5XGzsx/showbox.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "cineby",
-      "name": "CINEBY",
-      "description": "cineby standalone anime scraper",
-      "version": "1.6.1",
-      "author": "Morrow",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "contentLanguage": [
-        "en",
-        "ja"
-      ],
-      "filename": "providers/cineby.js",
-      "enabled": false
-    },
-    {
-      "id": "cinemacity",
-      "name": "CinemaCity",
-      "description": "Multi Language Provider",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/cinemacity.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/XYjKhS3b/cinemacity.png",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ar"
-      ]
-    },
-    {
       "id": "dahmermovies",
       "name": "Dahmermovies",
       "description": "1080p Movies from Dahmermovies",
@@ -275,28 +185,6 @@
       "enabled": true
     },
     {
-      "id": "hdhub4u",
-      "name": "HDHub4u",
-      "description": "Temporarily disabled after three representative Morrow catalog checks returned no results; source retained for repair.",
-      "version": "1.6.2",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/hdhub4u.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/mryRTf0R/hdhub4u.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
       "id": "moviesdrive",
       "name": "MoviesDrive",
       "description": "MoviesDrive - Movies and TV shows with multiple streaming servers",
@@ -318,26 +206,6 @@
       "contentLanguage": [
         "en",
         "hi"
-      ]
-    },
-    {
-      "id": "moviesmod",
-      "name": "MoviesMod",
-      "description": "Movie and TV show streams from MoviesMod with multiple quality options",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/moviesmod.js",
-      "enabled": false,
-      "formats": [
-        "mkv"
-      ],
-      "logo": "https://www.google.com/s2/favicons?domain=moviesmod.farm&sz=128",
-      "contentLanguage": [
-        "en"
       ]
     },
     {
@@ -554,30 +422,6 @@
       ]
     },
     {
-      "id": "desiflix",
-      "name": "DesiFlix",
-      "description": "Temporarily disabled after repeated Morrow runtime execution failures; source retained for repair.",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/desiflix.js",
-      "enabled": false,
-      "hasSettings": false,
-      "formats": [
-        "mp4",
-        "mkv",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/Vvs4fmwM/desiflix.png",
-      "contentLanguage": [
-        "en",
-        "hi"
-      ]
-    },
-    {
       "id": "einthusan",
       "name": "Einthustan",
       "description": "1080p Movies in Multi-Lang",
@@ -623,57 +467,6 @@
       "contentLanguage": [
         "en",
         "hi"
-      ]
-    },
-    {
-      "id": "goated",
-      "name": "≡ƒÉÉ Goated",
-      "description": "4K ΓÇó 1080p Movies & Series in Multi Language",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/goated.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mkv",
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/qqsfgS0F/goated.png",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ru",
-        "es"
-      ]
-    },
-    {
-      "id": "gramcinema",
-      "name": "GramCinema",
-      "description": "Streams in Multi Lang from Bollywood.eu.org. Requires Cookie Token.",
-      "version": "1.6.1",
-      "author": "Xyr0nX ΓÇó =[D3adly]=",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/gramcinema.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/WbNPW7Jv/gramcinema.png",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ta",
-        "ru"
       ]
     },
     {
@@ -820,54 +613,6 @@
       ]
     },
     {
-      "id": "vidrock",
-      "name": "≡ƒ¬¿ VidRock",
-      "description": "VidRock - 1080p 480p and 360p",
-      "version": "1.6.1",
-      "author": "Nuvio Team",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/vidrock.js",
-      "enabled": false,
-      "hasSettings": false,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/brxL7qg3/multivid.png",
-      "contentLanguage": [
-        "en"
-      ]
-    },
-    {
-      "id": "zinkmovies",
-      "name": "ZinkMovies",
-      "description": "Bollywood Movies, Hollywood Movies, South Indian Movies, Hindi Dubbed Movies, Web Series, OTT Releases, & Trending Cinema",
-      "version": "1.6.1",
-      "author": "Kabir",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/zinkmovies.js",
-      "enabled": false,
-      "hasSettings": true,
-      "formats": [
-        "mp4",
-        "mkv",
-        "m3u8"
-      ],
-      "logo": "https://i.postimg.cc/XqCZyCgp/zinkmovies.png",
-      "contentLanguage": [
-        "en",
-        "hi",
-        "ta",
-        "te"
-      ]
-    },
-    {
       "id": "onlykdrama",
       "name": "≡ƒ½░ OnlyKDrama",
       "description": "Asian Drama",
@@ -914,29 +659,6 @@
       ]
     },
     {
-      "id": "rivestream",
-      "name": "RiveStream",
-      "author": "Morrow Team",
-      "filename": "providers/rivestream.js",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "enabled": false,
-      "hasSettings": false,
-      "formats": [
-        "m3u8",
-        "mp4"
-      ],
-      "contentLanguage": [
-        "en",
-        "und"
-      ],
-      "version": "1.0.0",
-      "description": "RiveStream actual public site API; pending final Morrow native playback gate.",
-      "logo": "https://rivestream.ru/favicon.ico"
-    },
-    {
       "id": "cinemabz",
       "name": "CinemaBZ",
       "author": "Morrow Team",
@@ -958,26 +680,6 @@
       "version": "1.0.0",
       "description": "Actual CinemaBZ public servers; exact TMDB movie/season/episode queries. Selected Reacher S1E1/S2E1 and Fight Club decoded through Morrow.",
       "logo": "https://cinema.army/favicon.ico"
-    },
-    {
-      "id": "streamflix",
-      "name": "StreamFlix",
-      "description": "Candidate adapter disabled: source discovery returned links, but media probes returned 404 and DNS failures.",
-      "version": "1.0.0",
-      "author": "Michat88 / Morrow adaptation",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "filename": "providers/streamflix.js",
-      "enabled": false,
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "contentLanguage": [
-        "en"
-      ]
     }
   ]
 }

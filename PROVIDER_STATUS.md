@@ -1,8 +1,8 @@
 # Provider verification status
 
-Updated 2026-11-30. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained.
+Updated 2026-11-30. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained. The published manifest exposes only active providers; disabled legacy adapters remain in source control but are removed from the client list.
 
-## November 30 series matching and provider cleanup (manifest 1.7.14)
+## November 30 series matching, cleanup and recheck (manifest 1.7.15)
 
 NetMirror 1.6.3 now resolves its confirmed live API host first, requires a normalized exact show-title match, selects the requested season and episode, and accepts the player’s `ok` or `otp` status only when it includes an HTTP(S) media URL. It rejects response metadata that identifies a different title or episode. In the Morrow runtime, Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned the exact episode source but failed native decode in that sample. That decode failure is recorded separately from title matching.
 
@@ -10,8 +10,10 @@ Castle 1.6.3 now requires an exact normalized title match and refuses ambiguous 
 
 MovieBox 1.6.11 also received a current three-title Morrow check: Fight Club decoded, Breaking Bad S5E1 returned Original Audio and Hindi Dub, and The Mandalorian S3E1 returned exact episode-labeled Hindi, Original Audio, and Spanish (Latin America) sources. The decode limit was one source for the provider, so only the movie sample was decoded in this pass.
 
-DesiFlix and HDHub4u are disabled in the manifest while their adapter files remain in the repository. DesiFlix had 1,000/1,000 execution timeouts in the broad November 27 Morrow matrix and repeated timeouts in the follow-up batch. HDHub4u returned zero sources in three current Morrow checks. Re-enable either only after a current matching title yields a verified playable source. 4KHDHub remains enabled, as requested, because it has decoded 2160p playback evidence.
+DesiFlix and HDHub4u are removed from the published manifest while their adapter files remain in the repository. DesiFlix had 1,000/1,000 execution timeouts in the broad November 27 Morrow matrix and repeated timeouts in the follow-up batch. HDHub4u returned zero sources in three current Morrow checks. Re-enable either only after a current matching title yields a verified playable source. 4KHDHub remains enabled, as requested, because it has decoded 2160p playback evidence.
 
+
+The current-main Morrow-runtime cross-check ran 8 exact series requests: Breaking Bad S1E1/S5E1, The Mandalorian S3E1, and Naruto Shippuden S20E1 against NetMirror and Castle. Castle returned four exact requested-episode selections (one decoded at 1080p; three extracted). NetMirror returned three exact requested-episode selections (one decoded, two extracted) and no result for Naruto Shippuden S20E1; no wrong-episode result was returned. Extracted-but-not-decoded rows are not a playback guarantee. The older Antigravity handoff's DesiCinemas candidate returned zero results for Jawan and timed out on Dangal, so it was not added. Removed disabled IDs from the published manifest: videasy, showbox, cineby, cinemacity, hdhub4u, moviesmod, desiflix, goated, gramcinema, vidrock, zinkmovies, rivestream, streamflix.
 
 ## November 29 MovieBox episode lookup update (MovieBox 1.6.6)
 
