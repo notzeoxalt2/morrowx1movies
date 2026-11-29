@@ -157,6 +157,47 @@ function buildNewTvHeaders(ott, extra = {}) {
 function normalizeNetMirrorTitle(value) {
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
+function parseNetMirrorYear(value) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1800 && value <= 2200)
+    return value;
+  const match = String(value == null ? "" : value).match(/\b(18|19|20|21)\d{2}\b/);
+  return match ? parseInt(match[0], 10) : null;
+}
+function getNetMirrorResultYear(item) {
+  for (const value of [item.year, item.release_year, item.releaseYear, item.release_date, item.releaseDate, item.first_air_date, item.firstAirDate, item.date]) {
+    const year = parseNetMirrorYear(value);
+    if (year !== null)
+      return year;
+  }
+  return null;
+}
+function selectNetMirrorSearchResult(searchResults, expectedTitles, expectedYear) {
+  const exactTitles = new Set((Array.isArray(expectedTitles) ? expectedTitles : [expectedTitles]).map(normalizeNetMirrorTitle).filter(Boolean));
+  if (!Array.isArray(searchResults) || exactTitles.size === 0)
+    return null;
+  const exact = searchResults.filter((item) => {
+    if (!item || item.id == null || item.id === "")
+      return false;
+    return [item.t, item.title, item.name, item.original_name, item.original_title]
+      .some((candidate) => exactTitles.has(normalizeNetMirrorTitle(candidate)));
+  });
+  if (exact.length === 0)
+    return null;
+
+  const requestedYear = parseNetMirrorYear(expectedYear);
+  if (requestedYear === null)
+    return exact.length === 1 ? exact[0] : null;
+
+  const yearMatches = exact.filter((item) => getNetMirrorResultYear(item) === requestedYear);
+  if (yearMatches.length === 1)
+    return yearMatches[0];
+  if (yearMatches.length > 1)
+    return null;
+
+  // Some NetMirror catalogs omit dates. A lone exact title is still usable,
+  // but never choose arbitrarily when the catalog exposes multiple same-name shows.
+  return exact.length === 1 && getNetMirrorResultYear(exact[0]) === null ? exact[0] : null;
+}
 function parseNetMirrorNumber(value) {
   const match = String(value == null ? "" : value).match(/\d+/);
   return match ? parseInt(match[0], 10) : null;
@@ -175,10 +216,13 @@ function getStreams(tmdbId, mediaType, season, episode) {
       const title = mediaType === "tv" ? tmdbData.name : tmdbData.title;
       if (!title)
         throw new Error("Could not fetch title from TMDB");
+      const alternateTitle = mediaType === "tv" ? tmdbData.original_name : tmdbData.original_title;
+      const expectedYear = parseNetMirrorYear(mediaType === "tv" ? tmdbData.first_air_date : tmdbData.release_date);
+      const expectedTitles = [title, alternateTitle];
       const platforms = ["netflix", "primevideo", "hotstar", "disney"];
       for (const platformKey of platforms) {
         try {
-          const streams = yield fetchFromPlatform(platformKey, title, mediaType, season, episode);
+          const streams = yield fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, mediaType, season, episode);
           if (streams && streams.length > 0)
             return streams;
         } catch (e) {
@@ -190,7 +234,7 @@ function getStreams(tmdbId, mediaType, season, episode) {
     }
   });
 }
-function fetchFromPlatform(platformKey, title, mediaType, season, episode) {
+function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, mediaType, season, episode) {
   return __async(this, null, function* () {
     const platform = PLATFORM_MAP[platformKey];
     const apiBase = yield resolveApiUrl();
@@ -201,8 +245,7 @@ function fetchFromPlatform(platformKey, title, mediaType, season, episode) {
     const searchData = yield searchResp.json();
     if (!searchData.searchResult || searchData.searchResult.length === 0)
       return null;
-    const exactTitle = normalizeNetMirrorTitle(title);
-    const result = searchData.searchResult.find((item) => normalizeNetMirrorTitle(item.t || item.title || item.name) === exactTitle);
+    const result = selectNetMirrorSearchResult(searchData.searchResult, expectedTitles, expectedYear);
     if (!result || !result.id)
       return null;
     const contentId = result.id;
@@ -317,4 +360,4 @@ function fetchEpisodesPage(contentId, seasonId, page, seasonNumber, platform, ap
     return episodes;
   });
 }
-module.exports = { getStreams };
+module.exports = { getStreams, selectNetMirrorSearchResult };

@@ -2,7 +2,11 @@
 
 Updated 2026-11-30. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained. The published manifest exposes only active providers; disabled legacy adapters remain in source control but are removed from the client list.
 
-## November 30 series matching, cleanup and recheck (manifest 1.7.15)
+## November 30 series matching, cleanup and recheck (manifest 1.7.16)
+
+NetMirror 1.6.4 also disambiguates identical series names using TMDB's first-air year and original title where the catalog exposes matching metadata. If multiple same-name results remain ambiguous, it returns no stream rather than selecting a different series. Five offline identity fixtures pass. Current Morrow-runtime checks below remain the playback evidence; the identity tests do not certify any server or stream.
+
+Castle 1.6.4 now uses season-local episode numbering only after opening that season's detail record. When only series-level episode rows are available, it uses the cumulative TMDB episode coordinate instead of accepting either the local or global number; explicit season/episode fields take priority. It also refuses an undated duplicate when other exact-title rows have conflicting years. Seven offline identity/season-coordinate fixtures pass. The selected Morrow-runtime cases below still provide the limited playback evidence.
 
 NetMirror 1.6.3 now resolves its confirmed live API host first, requires a normalized exact show-title match, selects the requested season and episode, and accepts the player’s `ok` or `otp` status only when it includes an HTTP(S) media URL. It rejects response metadata that identifies a different title or episode. In the Morrow runtime, Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned the exact episode source but failed native decode in that sample. That decode failure is recorded separately from title matching.
 
@@ -52,7 +56,7 @@ Kept 4KHDHub enabled because the same Morrow runtime decoded a 2160p sample; it 
 | AllMovieLand | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | Kisskh | Exact identity and episode adapter changes need final live verification. |
 | PlayIMDb | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| Castle | Updated in manifest 1.7.14; exact title/year matching, no first-result fallback, and TMDB season-count mapping for source APIs with series-global episode numbers. Naruto Shippuden S20E1 decoded at 720p; Breaking Bad S5E1 and The Mandalorian S3E1 decoded in the previous runtime matrix. Not all seasons/providers are certified. |
+| Castle | Updated in manifest 1.7.16; exact title/year matching, no first-result fallback, and mutually exclusive season-local or series-global episode coordinates. Naruto Shippuden S20E1 decoded at 720p; Breaking Bad S5E1 and The Mandalorian S3E1 decoded in the previous runtime matrix. Not all seasons/providers are certified. |
 | CineFreak | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | 1Shows | Exact catalog and media checks updated; no current selected native source verified. |
 | CTGMovies | Existing adapter; complete correct-content/native playback coverage not yet certified. |
@@ -63,7 +67,7 @@ Kept 4KHDHub enabled because the same Morrow runtime decoded a 2160p sample; it 
 | GramCinema | Disabled in manifest 1.7.8 after 0 playable results in the 2026-11-27 Morrow-runtime audit; current adapter path requires a token/login unavailable to this integration. |
 | MovieBlast | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | Movix VF | Existing adapter; complete correct-content/native playback coverage not yet certified. |
-| NetMirror | Updated in manifest 1.7.14; confirmed live resolver prioritized, exact show/season/episode selection, and player title/episode checks. Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned a matching source but did not decode in one sample. |
+| NetMirror | Updated in manifest 1.7.16; confirmed live resolver prioritized, exact title/year selection, exact show/season/episode selection, and player title/episode checks. Breaking Bad S5E1 and The Mandalorian S3E1 decoded; Breaking Bad S1E1 returned a matching source but did not decode in one sample. |
 | Purstream | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | VidFast | Existing adapter; complete correct-content/native playback coverage not yet certified. |
 | VidLove | Existing adapter; complete correct-content/native playback coverage not yet certified. |
