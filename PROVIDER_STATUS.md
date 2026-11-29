@@ -2,6 +2,10 @@
 
 Updated 2026-11-30. Stream discovery, valid manifests, decoded playback, and all-server coverage are different checks. These records describe the evidence actually obtained. The published manifest exposes only active providers; disabled legacy adapters remain in source control but are removed from the client list.
 
+## November 30 duplicate provider cleanup (manifest 1.7.17)
+
+Removed `dahmermovies-4k` from the published manifest because it queried the same DahmerMovies catalog and returned the same `DahmerMovies`-labelled candidates as `dahmermovies`, producing two identical-looking sections in Morrow. Its source file remains in the repository for reference. The enabled Dahmermovies adapter already sorts 2160p/4K candidates ahead of lower resolutions, so the duplicate listing was not needed to expose those labels. The published manifest now has 28 enabled providers.
+
 ## November 30 series matching, cleanup and recheck (manifest 1.7.16)
 
 NetMirror 1.6.4 also disambiguates identical series names using TMDB's first-air year and original title where the catalog exposes matching metadata. If multiple same-name results remain ambiguous, it returns no stream rather than selecting a different series. Five offline identity fixtures pass. Current Morrow-runtime checks below remain the playback evidence; the identity tests do not certify any server or stream.

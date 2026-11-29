@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.16",
+  "version": "1.7.17",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -162,27 +162,6 @@
       "contentLanguage": [
         "en"
       ]
-    },
-    {
-      "id": "dahmermovies-4k",
-      "name": "DAHMERMOVIES-4K",
-      "description": "dahmermovies-4k standalone anime scraper",
-      "version": "1.6.1",
-      "author": "Morrow",
-      "supportedTypes": [
-        "movie",
-        "tv"
-      ],
-      "formats": [
-        "mp4",
-        "m3u8"
-      ],
-      "contentLanguage": [
-        "en",
-        "ja"
-      ],
-      "filename": "providers/dahmermovies-4k.js",
-      "enabled": true
     },
     {
       "id": "moviesdrive",
