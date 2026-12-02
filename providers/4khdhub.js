@@ -144,7 +144,24 @@ function onSettings() {
   }];
 }
 var REQUEST_TIMEOUT_MS = 10000;
-var CHECK_TIMEOUT_MS = 6000;
+var CHECK_TIMEOUT_MS = 3500;
+// Speed: once a working 2160p and a working 1080p link are verified, wait only this much
+// longer for the rest; past SOFT_DEADLINE_MS return whatever is ready (unchecked = unverified).
+var EARLY_GRACE_MS = 400;
+var SOFT_DEADLINE_MS = 7000;
+// Per-session caches (kept while the runtime keeps this module loaded).
+var META_CACHE = {};
+var PAGE_CACHE = {};
+var CACHE_TTL_MS = 30 * 60 * 1000;
+function cacheGet(store, key) {
+  const hit = store[key];
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  return undefined;
+}
+function cachePut(store, key, value) {
+  store[key] = { at: Date.now(), value: value };
+  return value;
+}
 function fetchWithTimeout(url, options, timeoutMs) {
   const ms = timeoutMs || REQUEST_TIMEOUT_MS;
   let timer;
@@ -157,7 +174,7 @@ function fetchWithTimeout(url, options, timeoutMs) {
 // (seen: one attempt never connects, the next connects in 0.2 s). If an attempt has
 // not answered within HEDGE_DELAYS[i], start another connection in parallel and take
 // the first good answer. Definite HTTP refusals (4xx other than 429) stop early.
-var HEDGE_DELAYS = [0, 2500, 6000];
+var HEDGE_DELAYS = [0, 1500, 3500];
 var PROVIDER_START = Date.now();
 var CHECK_DEADLINE_MS = 20000; // the app gives a provider 30 s; leave room to return
 // Start make() now and again after each delay until one answers with an HTTP status.
@@ -484,7 +501,7 @@ function resolveTenGbps(url) {
       let current = url;
       for (let hop = 0; hop < 4; hop++) {
         const hopUrl = current;
-        const res = yield hedged(() => fetchWithTimeout(hopUrl, { redirect: "manual", headers: { "User-Agent": USER_AGENT, Referer: "https://hubcloud.mov/" } }, CHECK_TIMEOUT_MS), [0, 2500]);
+        const res = yield hedged(() => fetchWithTimeout(hopUrl, { redirect: "manual", headers: { "User-Agent": USER_AGENT, Referer: "https://hubcloud.mov/" } }, CHECK_TIMEOUT_MS), [0, 1500]);
         const location = res && res.headers && res.headers.get && res.headers.get("location");
         if (!location) break;
         current = new URL(location, current).toString();
@@ -524,8 +541,8 @@ function checkLink(url, headers) {
     try {
       // Past the overall deadline, report "unknown" instead of waiting (kept, marked unverified).
       if (Date.now() - PROVIDER_START > CHECK_DEADLINE_MS) return "unknown";
-      // Hedge the HEAD: a second connection after 2.5 s if the first hangs.
-      const head = yield hedged(() => fetchWithTimeout(url, { method: "HEAD", headers }, CHECK_TIMEOUT_MS), [0, 2500]);
+      // Hedge the HEAD: a second connection after 1.2 s if the first hangs.
+      const head = yield hedged(() => fetchWithTimeout(url, { method: "HEAD", headers }, CHECK_TIMEOUT_MS), [0, 1200]);
       if (looksLikeVideo(head)) return "ok";
       // A stalled host (status 0 = timeout) or a definite refusal is final, so we never wait twice;
       // only an odd HEAD answer (405, 200 text, ...) is retried with a 2-byte ranged GET.
@@ -595,9 +612,11 @@ function extractHubCloud(_0x59ad34, _0x226bb1) {
     }
   });
 }
-function extractStreams(_0x7c28ce, _0x30eca4, _0x1b24e2, _0x7b2be7) {
+function extractStreams(_0x7c28ce, _0x30eca4, _0x1b24e2, _0x7b2be7, onItems) {
   return __async(this, null, function* () {
-    const _0xb5ca78 = yield fetchText(_0x7c28ce);
+    // The post page lists every episode of the season, so other episodes reuse it.
+    let _0xb5ca78 = cacheGet(PAGE_CACHE, "post:" + _0x7c28ce);
+    if (_0xb5ca78 === undefined) _0xb5ca78 = cachePut(PAGE_CACHE, "post:" + _0x7c28ce, yield fetchText(_0x7c28ce));
     const _0x350f69 = import_cheerio_without_node_native.default.load(_0xb5ca78);
     const _0x1bada5 = [];
     if (_0x30eca4 && _0x1b24e2 && _0x7b2be7) {
@@ -625,11 +644,10 @@ function extractStreams(_0x7c28ce, _0x30eca4, _0x1b24e2, _0x7b2be7) {
         size: parseSize(_0x274bac)
       };
       const _0x71d80f = yield findHubCloud(_0x5ad8f6, _0x7c28ce, _0x350f69);
-      if (_0x71d80f) {
-        return extractHubCloud(_0x71d80f, _0x116ac9);
-      } else {
-        return [];
-      }
+      const found = _0x71d80f ? yield extractHubCloud(_0x71d80f, _0x116ac9) : [];
+      // Hand links over as soon as this quality is resolved, so checks start right away.
+      if (onItems && found.length) onItems(found);
+      return found;
     })));
     return _0x4e9611.flat();
   });
@@ -740,30 +758,68 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
       PROVIDER_START = Date.now();
       const _0x7a8d6e = resolveSettings(_0x30b283);
       console.log("[" + PROVIDER_NAME + "] Request: tmdbId=" + _0x4254aa + " type=" + _0xc04dac + " S=" + _0x5fa589 + " E=" + _0x4eb021 + " mode=" + _0x7a8d6e.sortBy);
-      const _0x39a46f = yield getMetadata(_0x4254aa, _0xc04dac);
-      const _0x1bc24e = yield findPage(_0x39a46f, _0x2494e0, _0x5fa589);
+      const metaKey = (_0x2494e0 ? "tv:" : "movie:") + _0x4254aa;
+      let _0x39a46f = cacheGet(META_CACHE, metaKey);
+      if (!_0x39a46f) _0x39a46f = cachePut(META_CACHE, metaKey, yield getMetadata(_0x4254aa, _0xc04dac));
+      // Search result (post URL) per show+season, so the next episode skips the search.
+      const pageKey = metaKey + ":" + (_0x2494e0 ? _0x5fa589 : "");
+      let _0x1bc24e = cacheGet(PAGE_CACHE, "find:" + pageKey);
+      if (_0x1bc24e === undefined) {
+        _0x1bc24e = yield findPage(_0x39a46f, _0x2494e0, _0x5fa589);
+        if (_0x1bc24e) cachePut(PAGE_CACHE, "find:" + pageKey, _0x1bc24e);
+      }
       if (!_0x1bc24e) {
         return [];
       }
-      const _0x5e6439 = yield extractStreams(_0x1bc24e, _0x2494e0, _0x5fa589, _0x4eb021);
+      const playHeaders = { Referer: BASE_URL + "/", "User-Agent": USER_AGENT };
+      // Check each link the moment it is resolved (all in parallel), and stop waiting once
+      // a working 2160p and a working 1080p are in hand (plus a short grace for the rest),
+      // or at the soft deadline. Anything not checked by then is kept as unverified.
+      const _0x306e5c = {};
+      const candidates = [];
+      const pendingChecks = [];
+      let signalEnough;
+      const enough = new Promise((resolve) => { signalEnough = resolve; });
+      const qualityOf = (item) => {
+        const text = (item.quality || "") + " " + (item.title || "");
+        return /2160p|\b4k\b/i.test(text) ? "2160p" : /1080p/i.test(text) ? "1080p" : "";
+      };
+      const haveEnough = () => {
+        const ok = candidates.filter((c) => c.check === "ok").map(qualityOf);
+        return ok.indexOf("2160p") !== -1 && ok.indexOf("1080p") !== -1;
+      };
+      const onItems = (items) => {
+        items.forEach((item) => {
+          if (!isDirectVideo(item.url) || _0x306e5c[item.url]) return;
+          _0x306e5c[item.url] = true;
+          candidates.push(item);
+          pendingChecks.push(checkLink(item.url, playHeaders).then((verdict) => {
+            item.check = verdict;
+            if (haveEnough()) signalEnough();
+          }));
+        });
+      };
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const allDone = extractStreams(_0x1bc24e, _0x2494e0, _0x5fa589, _0x4eb021, onItems)
+        .catch(() => [])
+        .then(() => Promise.all(pendingChecks));
+      const softDeadline = sleep(Math.max(0, SOFT_DEADLINE_MS - (Date.now() - PROVIDER_START))).then(() => {
+        // Nothing found yet: keep waiting for the full run instead of returning empty.
+        return candidates.length ? null : allDone;
+      });
+      yield Promise.race([allDone, enough.then(() => sleep(EARLY_GRACE_MS)), softDeadline]);
+      const _0x5e6439 = candidates.slice();
       var _0xef19b6 = "";
       if (_0x2494e0) {
         var _0x3055c2 = parseInt(_0x5fa589, 10) || 1;
         var _0x39d3f9 = parseInt(_0x4eb021, 10) || 1;
         _0xef19b6 = "S" + (_0x3055c2 < 10 ? "0" : "") + _0x3055c2 + "E" + (_0x39d3f9 < 10 ? "0" : "") + _0x39d3f9;
       }
-      const _0x306e5c = {};
       const _0x3d0688 = [];
-      const playHeaders = { Referer: BASE_URL + "/", "User-Agent": USER_AGENT };
-      const candidates = _0x5e6439.filter((item) => {
-        if (!isDirectVideo(item.url) || _0x306e5c[item.url]) return false;
-        _0x306e5c[item.url] = true;
-        return true;
-      });
-      const checks = yield Promise.all(candidates.map((item) => checkLink(item.url, playHeaders)));
-      candidates.forEach((item, i) => { item.check = checks[i]; });
-      const live = candidates.filter((item) => item.check !== "dead");
-      console.log("[" + PROVIDER_NAME + "] Link check: " + checks.filter((c) => c === "ok").length + " working, " + checks.filter((c) => c === "unknown").length + " unverified, " + checks.filter((c) => c === "dead").length + " dead of " + candidates.length);
+      _0x5e6439.forEach((item) => { if (!item.check) item.check = "unknown"; });
+      const checks = _0x5e6439.map((item) => item.check);
+      const live = _0x5e6439.filter((item) => item.check !== "dead");
+      console.log("[" + PROVIDER_NAME + "] Link check: " + checks.filter((c) => c === "ok").length + " working, " + checks.filter((c) => c === "unknown").length + " unverified, " + checks.filter((c) => c === "dead").length + " dead of " + _0x5e6439.length + " after " + (Date.now() - PROVIDER_START) + " ms");
       for (let _0x47c1f0 = 0; _0x47c1f0 < live.length; _0x47c1f0++) {
         const _0x54b73a = live[_0x47c1f0];
         const _0x2ed82f = _0x54b73a.title + " [" + _0x54b73a.size + "] " + _0x54b73a.quality;
