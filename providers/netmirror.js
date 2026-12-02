@@ -147,10 +147,19 @@ function resolveApiUrl() {
     throw new Error("Failed to resolve NewTV API base URL");
   });
 }
+// Optional NewTV "Usertoken": the user unlocks their own NetMirror TV app with its OTP and
+// pastes the resulting token into this provider's settings. Never fetched or stored here.
+function netMirrorTvUsertoken() {
+  const settings = (typeof globalThis !== "undefined" && globalThis.SCRAPER_SETTINGS) || {};
+  return String(settings.usertoken || settings.tvUsertoken || "").trim();
+}
 function buildNewTvHeaders(ott, extra = {}) {
-  return __spreadValues(__spreadProps(__spreadValues({}, NEW_TV_BASE_HEADERS), {
+  const headers = __spreadValues(__spreadProps(__spreadValues({}, NEW_TV_BASE_HEADERS), {
     "Ott": ott
   }), extra);
+  const usertoken = netMirrorTvUsertoken();
+  if (usertoken) headers.Usertoken = usertoken;
+  return headers;
 }
 
 // src/netmirror/index.js
@@ -353,17 +362,21 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     // "otp" (usertoken "none") is the guest response: a 10-minute preview playlist, not the title.
     if (playerStatus === "ok" && /^https?:\/\//i.test(streamUrl) && titleMatches && episodeMatches) {
       const streamTitle = mediaType === "tv" ? title + " S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0") : title;
+      const streamHeaders = {
+        Referer: response.referer || apiBase,
+        Origin: response.referer || apiBase,
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+        Accept: "application/vnd.apple.mpegurl, application/x-mpegURL, video/*, */*"
+      };
+      // The NewTV playlist lives on the API host; send the user's token there too.
+      const usertoken = netMirrorTvUsertoken();
+      if (usertoken && streamUrl.indexOf(apiBase) === 0) streamHeaders.Usertoken = usertoken;
       return [{
         name: "NetMirror (" + platformKey.charAt(0).toUpperCase() + platformKey.slice(1) + ")",
         title: streamTitle,
         url: streamUrl,
         quality: "Auto",
-        headers: {
-          Referer: response.referer || apiBase,
-          Origin: response.referer || apiBase,
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-          Accept: "application/vnd.apple.mpegurl, application/x-mpegURL, video/*, */*"
-        }
+        headers: streamHeaders
       }];
     }
     return null;
@@ -428,8 +441,37 @@ function fetchEpisodesPage(contentId, seasonId, page, seasonNumber, platform, ap
 }
 
 // ---- NetMirror account (user-supplied login; never stored in this repository) ----
-var NETMIRROR_WEB = "https://net11.cc";
-var NETMIRROR_PLAYER = "https://net52.cc";
+// The website and its player move between netNN.cc domains. Each list is tried in order
+// and the first host that answers is kept for the session; redirects to a new netNN host
+// are followed, so a moved site is picked up without a provider update.
+// (net78.cc / net79.cc are a different "NetMirror" site backed by the MovieBox/aoneroom
+// catalog, without play.php/playlist.php, so they are not usable here.)
+// net77.cc currently redirects to net11.cc; net52.cc/home redirects there too (2026-12).
+var NETMIRROR_WEB_CANDIDATES = ["https://net11.cc", "https://net77.cc", "https://net52.cc"];
+var NETMIRROR_PLAYER_CANDIDATES = ["https://net52.cc", "https://net11.cc"];
+var NETMIRROR_WEB = "";
+var NETMIRROR_PLAYER = "";
+var netMirrorWebOverride = "";
+var netMirrorPlayerOverride = "";
+function netMirrorHostList(override, chosen, candidates) {
+  const out = [];
+  [override, chosen].concat(candidates).forEach((h) => {
+    const v = String(h || "").replace(/\/$/, "");
+    if (v && out.indexOf(v) < 0) out.push(v);
+  });
+  return out;
+}
+function netMirrorRedirectHost(res) {
+  if (!res || res.status < 300 || res.status >= 400) return "";
+  const loc = res.headers && res.headers.get ? res.headers.get("location") : "";
+  if (!loc) return "";
+  try {
+    const u = new URL(loc);
+    return /^net\w*\.\w+$/i.test(u.hostname) ? `${u.protocol}//${u.hostname}` : "";
+  } catch (e) {
+    return "";
+  }
+}
 var NETMIRROR_WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 // Accepts {userToken, tHashP}, a "name=value; name=value" cookie string, or the browser
 // cookie-export JSON array, in the "cookies" setting.
@@ -457,8 +499,8 @@ function netMirrorAccount() {
       }
     } catch (e) {}
   }
-  if (settings.webBase) NETMIRROR_WEB = String(settings.webBase).replace(/\/$/, "");
-  if (settings.playerBase) NETMIRROR_PLAYER = String(settings.playerBase).replace(/\/$/, "");
+  netMirrorWebOverride = settings.webBase ? String(settings.webBase).replace(/\/$/, "") : "";
+  netMirrorPlayerOverride = settings.playerBase ? String(settings.playerBase).replace(/\/$/, "") : "";
   return userToken && tHash ? { userToken: String(userToken).trim(), tHash: String(tHash).trim() } : null;
 }
 function netMirrorAccountStreams(targetId, title, mediaType, season, episode) {
@@ -468,21 +510,63 @@ function netMirrorAccountStreams(targetId, title, mediaType, season, episode) {
     const cookie = `t_hash_p=${account.tHash}; user_token=${account.userToken}`;
     const base = { "User-Agent": NETMIRROR_WEB_UA, Cookie: cookie };
     try {
-      const play = yield fetch(`${NETMIRROR_WEB}/play.php`, {
-        method: "POST",
-        headers: __spreadValues(__spreadValues({}, base), { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", Referer: `${NETMIRROR_WEB}/home` }),
-        body: "id=" + encodeURIComponent(targetId),
-        timeoutMs: 10000
-      });
-      const playText = yield play.text();
-      if (play.status === 429 || /too many requests|stop abuse/i.test(playText)) throw netMirrorRateLimited();
-      const h = (JSON.parse(playText) || {}).h || "";
-      if (!h || /in=unknown/i.test(h)) {
-        console.log("[NetMirror] Account login not accepted (expired cookies?)");
+      // Website: first host whose play.php answers with an "h" token (follows netNN redirects).
+      let h = "";
+      const webQueue = netMirrorHostList(netMirrorWebOverride, NETMIRROR_WEB, NETMIRROR_WEB_CANDIDATES);
+      for (let i = 0; i < webQueue.length && i < 8 && !h; i++) {
+        const host = webQueue[i];
+        let play;
+        try {
+          play = yield fetch(`${host}/play.php`, {
+            method: "POST",
+            redirect: "manual",
+            headers: __spreadValues(__spreadValues({}, base), { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", Referer: `${host}/home` }),
+            body: "id=" + encodeURIComponent(targetId),
+            timeoutMs: 8000
+          });
+        } catch (e) {
+          continue;
+        }
+        const moved = netMirrorRedirectHost(play);
+        if (moved) {
+          if (webQueue.indexOf(moved) < 0) webQueue.splice(i + 1, 0, moved);
+          continue;
+        }
+        const playText = yield play.text();
+        if (play.status === 429 || /too many requests|stop abuse/i.test(playText)) throw netMirrorRateLimited();
+        let parsed = null;
+        try { parsed = JSON.parse(playText); } catch (e) {}
+        if (!parsed || typeof parsed.h !== "string") continue;
+        NETMIRROR_WEB = host;
+        h = parsed.h;
+        if (!h || /in=unknown/i.test(h)) {
+          console.log("[NetMirror] Account login not accepted (expired cookies?)");
+          return [];
+        }
+      }
+      if (!h) {
+        console.log("[NetMirror] No NetMirror web mirror answered");
         return [];
       }
-      const frame = yield fetch(`${NETMIRROR_PLAYER}/play.php?id=${encodeURIComponent(targetId)}&${h}`, { headers: __spreadValues(__spreadValues({}, base), { Referer: `${NETMIRROR_WEB}/` }), timeoutMs: 10000 });
-      const page = yield frame.text();
+      // Player: first host that returns the player page with data-h.
+      let page = "";
+      const playerQueue = netMirrorHostList(netMirrorPlayerOverride, NETMIRROR_PLAYER, NETMIRROR_PLAYER_CANDIDATES);
+      for (let i = 0; i < playerQueue.length && i < 6 && !page; i++) {
+        const host = playerQueue[i];
+        try {
+          const frame = yield fetch(`${host}/play.php?id=${encodeURIComponent(targetId)}&${h}`, { headers: __spreadValues(__spreadValues({}, base), { Referer: `${NETMIRROR_WEB}/` }), timeoutMs: 8000 });
+          const text = yield frame.text();
+          if (/data-h="[^"]+"/.test(text)) {
+            NETMIRROR_PLAYER = host;
+            page = text;
+          } else if (/err:\s*100\d/i.test(text)) {
+            // The NetMirror player answered but refused this login; other hosts would too.
+            NETMIRROR_PLAYER = host;
+            console.log("[NetMirror] Player refused the login (expired cookies?)");
+            break;
+          }
+        } catch (e) {}
+      }
       const attr = (name) => (page.match(new RegExp(name + '="([^"]*)"')) || [])[1] || "";
       const dataH = attr("data-h"), dataTime = attr("data-time") || String(Math.floor(Date.now() / 1000));
       const dataTitle = attr("data-title") || title;
@@ -524,6 +608,11 @@ function onSettings() {
     type: "text",
     key: "cookies",
     label: "NetMirror login (paste your net11.cc cookies: t_hash_p and user_token, or the cookie-export JSON)",
+    default: ""
+  }, {
+    type: "text",
+    key: "usertoken",
+    label: "NetMirror TV Usertoken (optional, from your own OTP unlock in the NetMirror TV app)",
     default: ""
   }];
 }

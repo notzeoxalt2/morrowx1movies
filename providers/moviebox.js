@@ -67,6 +67,7 @@ var API_BASE = "https://api6.aoneroom.com";
 var MOVIEBOX_STREAM_REFERER = "https://sportslive.wine";
 var API_HOSTS = [
   "https://api6.aoneroom.com",
+  "https://api7.aoneroom.com",
   "https://api5.aoneroom.com",
   "https://api4.aoneroom.com",
   "https://api4sg.aoneroom.com",
@@ -91,7 +92,9 @@ var BRAND_MODELS = {
 var TOKEN_URL = "https://apig.inmoviebox.com/wefeed-mobile-bff/tab/ranking-list?tabId=0&categoryType=4516404531735022304&page=1&perPage=1";
 var PACKAGE_INFO = {
   package_name: "com.community.oneroom",
-  version_name: "4.0.01.0813.03",
+  version_name: "4.0.03.0930.03",
+  // 4.0.03's own code (50020132, from the APK) gets a reduced resource list: the
+  // full-length MP4s disappear and only low DASH renditions remain (2026-12 probe).
   version_code: 50020119
 };
 
@@ -764,7 +767,15 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
     const subjectData = detailRes.data.data;
     const subjectIds = [];
     let originalLang = "Original";
-    const dubs = subjectData.dubs;
+    let matchedIsOriginal = false;
+    let dubs = subjectData.dubs;
+    // subject-api/get usually carries the dub list; the app's dedicated dub-info
+    // endpoint (same shape, with an explicit "original" flag) fills in when it doesn't.
+    if (!Array.isArray(dubs) || dubs.length === 0) {
+      const dubInfo = yield movieBoxRequest("GET", `${API_BASE}/wefeed-mobile-bff/subject-api/dub-info?subjectId=${encodeURIComponent(subjectId)}`, null);
+      const infoDubs = dubInfo && dubInfo.data && dubInfo.data.data && dubInfo.data.data.dubs;
+      if (Array.isArray(infoDubs)) dubs = infoDubs;
+    }
     if (Array.isArray(dubs)) {
       const seenSubjectIds = new Set([String(subjectId)]);
       dubs.forEach((dub) => {
@@ -775,18 +786,22 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
         const language = getMovieBoxDubLanguage(dub);
         if (normalizedId === String(subjectId)) {
           originalLang = language || "Original";
+          matchedIsOriginal = dub.original === true;
           return;
         }
         if (seenSubjectIds.has(normalizedId)) return;
         seenSubjectIds.add(normalizedId);
-        subjectIds.push({ id: dubId, lang: language });
+        subjectIds.push({ id: dubId, lang: language, original: dub.original === true });
       });
     }
-    subjectIds.unshift({ id: subjectId, lang: originalLang });
+    subjectIds.unshift({ id: subjectId, lang: originalLang, original: matchedIsOriginal });
+    // Original audio first, then Hindi, then the other dubs/subs. Stable sort keeps
+    // this order within each quality tier of the final list.
     subjectIds.sort((a, b) => {
-      const priority = (language) => /hindi|\bhi\b/i.test(String(language || "")) ? 0 :
-        /original|japanese|\bja\b/i.test(String(language || "")) ? 1 : 2;
-      return priority(a.lang) - priority(b.lang);
+      const priority = (item) => item.original || /^original/i.test(String(item.lang || "")) ? 0 :
+        /hindi|\bhi\b/i.test(String(item.lang || "")) ? 1 :
+        /japanese|\bja\b/i.test(String(item.lang || "")) ? 2 : 3;
+      return priority(a) - priority(b);
     });
     const allStreams = [];
     initializeSession();
@@ -929,6 +944,7 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
                     if (!resourceUrl || isMovieBoxPlaceholderUrl(resourceUrl) || isUnsupportedMovieBoxHost(resourceUrl))
                       continue;
                     const quality = video.resolution ? `${video.resolution}p` : "Auto";
+                    const detectorResourceId = video.resourceId || video.id;
                     itemStreams.push({
                       name: "MovieBox",
                       title: `${mediaTitle}${season > 0 ? ` S${season}E${episode}` : ""} (${item.lang}) - ${quality} [Fallback]`,
@@ -937,6 +953,10 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
                       headers: {
                         "User-Agent": userAgent
                       },
+                      language: item.lang,
+                      subtitles: [],
+                      // Captions are keyed by resource id, so detector files get them too.
+                      movieBoxCaptionLookup: detectorResourceId != null ? { subjectId: item.id, streamId: detectorResourceId, lang: item.lang, episode } : undefined,
                       provider: "moviebox"
                     });
                     hasValidStream = true;

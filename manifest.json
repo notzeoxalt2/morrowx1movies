@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -53,7 +53,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.6.14",
+      "version": "1.6.15",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -360,8 +360,8 @@
     {
       "id": "netmirror",
       "name": "NetMirror",
-      "description": "NetMirror (Netflix/Prime/Hotstar). Full streams need your own NetMirror login in this provider's settings; without it only previews exist and nothing is listed.",
-      "version": "1.6.8",
+      "description": "NetMirror (Netflix/Prime/Hotstar). Full streams need your own NetMirror login in this provider's settings; without it only previews exist and nothing is listed. An optional NetMirror TV Usertoken (from your own OTP unlock in the NetMirror TV app) can be set instead.",
+      "version": "1.6.9",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",
