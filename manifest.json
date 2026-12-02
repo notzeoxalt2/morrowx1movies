@@ -1,13 +1,13 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.17",
+  "version": "1.7.18",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.6.5",
+      "version": "1.6.6",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
