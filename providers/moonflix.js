@@ -308,7 +308,7 @@ module.exports = { getStreams };
 //    clear Hindi label: "(Hindi) " in front and language "hi" for every stream with Hindi audio
 //    (name/title/language, or a Hindi AUDIO rendition in the HLS master when it was read), and
 //    for DUAL/MULTI-audio files of a Hindi-original title (TMDB original_language "hi").
-var MORROW_NET_CHECK = true; // per provider: network play check on (true) or status/labels only (false)
+var MORROW_NET_CHECK = false; // per provider: network play check on (true) or status/labels only (false)
 (function () {
   if (typeof module === "undefined" || !module.exports || typeof module.exports.getStreams !== "function") return;
   var NET = typeof MORROW_NET_CHECK !== "undefined" && MORROW_NET_CHECK === true;
@@ -443,6 +443,7 @@ var MORROW_NET_CHECK = true; // per provider: network play check on (true) or st
     return s;
   }
   // Hindi-original titles: their DUAL/MULTI-audio files carry Hindi even when the name doesn't say it.
+  // One small TMDB request per provider call, started in parallel with the provider and cached.
   var ORIG_LANG = {};
   function originalLanguage(args) {
     var id = String(args[0] || "").replace(/^tmdb:/, ""), kind = args[1] === "movie" ? "movie" : "tv";
@@ -471,6 +472,8 @@ var MORROW_NET_CHECK = true; // per provider: network play check on (true) or st
   }
   module.exports.getStreams = async function () {
     var args = Array.prototype.slice.call(arguments);
+    // Started alongside the provider (not after it), so a fast answer never waits on TMDB.
+    originalLanguage(args).catch(function () { return ""; });
     var list = await inner.apply(this, arguments);
     if (!Array.isArray(list) || !list.length) return Array.isArray(list) ? list : [];
     if (!NET) return tagHindiOriginal(list.map(function (s) { return s && typeof s === "object" ? finish(s, null) : s; }), args);
