@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -698,6 +698,70 @@
       "contentLanguage": [
         "hi",
         "en"
+      ]
+    },
+    {
+      "id": "rivo",
+      "name": "Rivo",
+      "description": "rivo.st direct player (f.rivo.st): Oracle/Phoenix/Kraken/Titan HLS servers, up to 4K, OpenSubtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/rivo.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ]
+    },
+    {
+      "id": "bingr",
+      "name": "Bingr",
+      "description": "bingr.st via its vidly.pro player: Edge/Prism/Nimbus/Comet/Citadel/Ember HLS servers, multi-audio (EN/HI/TA/FR/RU...)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/bingr.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "ta"
+      ]
+    },
+    {
+      "id": "movy",
+      "name": "Movy",
+      "description": "movy.sx / Vidy: Miami/Boise 4K, Oakland, Phoenix, Vegas, Nashville + German/French/Spanish servers",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/movy.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4",
+        "mpd"
+      ],
+      "contentLanguage": [
+        "en",
+        "de",
+        "fr",
+        "es"
       ]
     }
   ]
