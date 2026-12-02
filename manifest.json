@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -949,6 +949,87 @@
       ],
       "contentLanguage": [
         "en"
+      ]
+    },
+    {
+      "id": "cloudypk",
+      "name": "Cloudy.pk",
+      "description": "Hindi, Hindi-dubbed and Punjabi movies (VOE, StreamWish/VidHide, GXPlayer, Vidmoly, Streamtape, MixDrop, Dood, ok.ru)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/cloudypk.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "pa"
+      ]
+    },
+    {
+      "id": "tamilgun",
+      "name": "TamilGun",
+      "description": "Tamil movies (PlayHQ / playallu HLS)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/tamilgun.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "ta"
+      ]
+    },
+    {
+      "id": "tamilcrow",
+      "name": "1TamilCrow",
+      "description": "Tamil movies and Tamil TV shows (VOE, VidHide, ok.ru)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/tamilcrow.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "ta"
+      ]
+    },
+    {
+      "id": "kissasian",
+      "name": "KissAsian",
+      "description": "Asian drama and movies with English subtitles (dramavibe HLS; MyAsianTV mirrors)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/kissasian.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "ko",
+        "zh",
+        "ja",
+        "th"
       ]
     }
   ]
