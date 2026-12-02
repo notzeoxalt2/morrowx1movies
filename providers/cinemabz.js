@@ -5,12 +5,12 @@ const CINEMA_API = CINEMA_SITE + '/api';
 const CINEMA_URL_TRANSPORT = 'f16a6b92fcd6eed3e9476297f893f2505c32f79bc6efef9b6c95496aa5914548';
 const CINEMA_PUBLIC_REQUEST_KEY = 'a2cfc9eaa2a3690b5d4f6b5f958dbdeae52a097283d375bd253ee7c7062524f5';
 
-async function cinemaFetch(url, options) {
+async function cinemaFetch(url, options, timeoutMs = 5000) {
     let timer;
     try {
         return await Promise.race([
             fetch(url, options),
-            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Cinema request timed out')), 5000); })
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Cinema request timed out')), timeoutMs); })
         ]);
     } finally { if (timer !== undefined) clearTimeout(timer); }
 }
@@ -49,12 +49,13 @@ async function getStreams(id, mediaType, season, episode) {
     if (!configuredKey) return [];
     try {
         const base = 'https://api.themoviedb.org/3/' + type + '/' + numericId;
-        const detail = await cinemaJson(base + '?api_key=' + encodeURIComponent(configuredKey));
+        // Title and episode checks are independent: run them together.
+        const [detail, requested] = await Promise.all([
+            cinemaJson(base + '?api_key=' + encodeURIComponent(configuredKey)),
+            type === 'tv' ? cinemaJson(base + '/season/' + season + '/episode/' + episode + '?api_key=' + encodeURIComponent(configuredKey)) : null
+        ]);
         if (Number(detail.id) !== Number(numericId) || !(detail.title || detail.name)) return [];
-        if (type === 'tv') {
-            const requested = await cinemaJson(base + '/season/' + season + '/episode/' + episode + '?api_key=' + encodeURIComponent(configuredKey));
-            if (Number(requested.season_number) !== season || Number(requested.episode_number) !== episode) return [];
-        }
+        if (type === 'tv' && (Number(requested.season_number) !== season || Number(requested.episode_number) !== episode)) return [];
         const token = await cinemaRequestToken(numericId);
         const route = '/' + type + '/' + numericId + (type === 'tv' ? '/' + season + '/' + episode : '');
         const title = String(detail.title || detail.name) + (type === 'tv' ? ' · S' + season + ' E' + episode : '');
@@ -66,7 +67,13 @@ async function getStreams(id, mediaType, season, episode) {
                 if (!url) return null;
                 const headers = Object.assign({}, body.stream.headers || {});
                 for (const name of Object.keys(headers)) if (name.toLowerCase() === 'range') delete headers[name];
-                const media = await cinemaFetch(url, { headers });
+                // ngcloud.app (TCloud/DCloud) answers 403 to browser User-Agents unless the
+                // request carries the player's Referer/Origin, which the API does not return.
+                const headerNames = Object.keys(headers).map(name => name.toLowerCase());
+                if (!headerNames.includes('referer')) headers.Referer = CINEMA_SITE + '/';
+                if (!headerNames.includes('origin')) headers.Origin = CINEMA_SITE;
+                // A healthy stream host answers well under a second; don't hold every result for a stalled one.
+                const media = await cinemaFetch(url, { headers }, 3500);
                 if (!media.ok) return null;
                 const manifest = (await media.text()).replace(/^\uFEFF/, '').trimStart();
                 if (!manifest.startsWith('#EXTM3U')) return null;

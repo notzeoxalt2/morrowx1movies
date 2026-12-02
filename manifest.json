@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.18",
+  "version": "1.7.19",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -75,7 +75,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.6.11",
+      "version": "1.6.12",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -144,7 +144,7 @@
       "id": "dahmermovies",
       "name": "Dahmermovies",
       "description": "1080p Movies from Dahmermovies",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -656,7 +656,7 @@
         "en",
         "und"
       ],
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Actual CinemaBZ public servers; exact TMDB movie/season/episode queries. Selected Reacher S1E1/S2E1 and Fight Club decoded through Morrow.",
       "logo": "https://cinema.army/favicon.ico"
     }

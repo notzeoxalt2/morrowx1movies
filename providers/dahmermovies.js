@@ -1,1 +1,150 @@
-const _0xb19ab1=_0x1c29;function _0x3cc9(){const _0x36befe=['ANnVBG','Ahr0Chm6lY9HCgKUDgHLBw92AwvKyI5VCMCVmY8','lI4V','icb8icdWN5k+ia','icb8icdIHlNVUi8G','tw96AwXSys81lJaGkfDPBMrVD3mGtLqGmtaUmdSGv2LUnJq7ihG2ncKGqxbWBgvxzwjlAxqVntm3lJm2icHlsfrntcWGBgLRzsbhzwnRBYKGq2HYB21LlZeYnc4WlJaUmcbtywzHCMKVntm3lJm2','BMv4Da','AhjLzG','mJiXmtK0mejoq3jyzG','DgHLBG','A2vLCc1HBgL2zq','zxHWB3j0CW','Bwf0y2G','yxbWBhK','tI9b','w0rHAg1LCK1VDMLLC10Gsw5PDgLHBgL6Aw5NifnJCMfWzxi','8j+tUIa','C2XPy2u','Ahr0Chm6lY9WlJeXmtq3nY54ExOVyNvSAZ91pq','z2v0u3rYzwfTCW','ndm5yZq3oge3nZfMmZvJmduWmJjMowzLywjJy2eWmwm','Dgv4Da','mtiZmKjcwvnQra','ndKZmteYmfr4AuHerG','zxHLyW','CMvZB2X2zq','mtm0ntKYnerJyKvOsa','mZbRrLbvBfq','yNL0zxm9mc0','mJeYotyWmuvsBvzZqq','DgvZDa','Ahr0Ca','mtCWmtzHEMz4qxm','l21VDMLLCY8','Bg9N','DgL0Bgu','C3rHCNrZv2L0Aa','mtiYote3nxv2vejnDG','t3jPz2LUywW','zgfOBwvYBw92AwvZ','l1nLyxnVBIuYma','icb8icdWN46E77Ipia','mJHVB3L5u2q','ChvZAa','C2L6zq','BMfTzq','Dg9vChbLCKnHC2u','l3r2CY8','icb8icdWN4Yqia','CMvSzwfZzv9KyxrL','rw5NBgLZAa','Aw5JBhvKzxm','Dw5KzwzPBMvK','Bw92Awu','p2fWAv9RzxK9','ntK3ntGYmfLABK5Qva','teLosW','DhjPBq','CMvWBgfJzq','DMfSDwu'];_0x3cc9=function(){return _0x36befe;};return _0x3cc9();}(function(_0x1db96a,_0x538e65){const _0x503397=_0x1c29,_0x5204c=_0x1db96a();while(!![]){try{const _0x4c3612=parseInt(_0x503397(0x172))/0x1+parseInt(_0x503397(0x160))/0x2+-parseInt(_0x503397(0x175))/0x3+-parseInt(_0x503397(0x182))/0x4*(parseInt(_0x503397(0x17d))/0x5)+-parseInt(_0x503397(0x178))/0x6*(parseInt(_0x503397(0x16e))/0x7)+-parseInt(_0x503397(0x16f))/0x8+parseInt(_0x503397(0x153))/0x9*(parseInt(_0x503397(0x173))/0xa);if(_0x4c3612===_0x538e65)break;else _0x5204c['push'](_0x5204c['shift']());}catch(_0xfb33af){_0x5204c['push'](_0x5204c['shift']());}}}(_0x3cc9,0xdb23c));var __async=(_0x45e41a,_0x51e1a,_0x4062f3)=>{return new Promise((_0x5b0a50,_0x172787)=>{const _0x3b5821=_0x1c29;var _0x2df394=_0x41e437=>{const _0x2306a7=_0x1c29;try{_0x4bb7d4(_0x4062f3[_0x2306a7(0x15e)](_0x41e437));}catch(_0x3ff30b){_0x172787(_0x3ff30b);}},_0x4ed7dd=_0x44ec8a=>{try{_0x4bb7d4(_0x4062f3['throw'](_0x44ec8a));}catch(_0x500bc9){_0x172787(_0x500bc9);}},_0x4bb7d4=_0x1c97cc=>_0x1c97cc['done']?_0x5b0a50(_0x1c97cc[_0x3b5821(0x157)]):Promise[_0x3b5821(0x171)](_0x1c97cc[_0x3b5821(0x157)])[_0x3b5821(0x161)](_0x2df394,_0x4ed7dd);_0x4bb7d4((_0x4062f3=_0x4062f3[_0x3b5821(0x165)](_0x45e41a,_0x51e1a))[_0x3b5821(0x15e)]());});};console[_0xb19ab1(0x17a)](_0xb19ab1(0x167));var TMDB_API_KEY=_0xb19ab1(0x16c),DAHMER_MOVIES_API='https://a.111477.xyz',DAHMER_WORKER_API=_0xb19ab1(0x16a);function _0x1c29(_0x52502a,_0x203d6c){_0x52502a=_0x52502a-0x152;const _0x3cc9cd=_0x3cc9();let _0x1c2946=_0x3cc9cd[_0x52502a];if(_0x1c29['IshNFK']===undefined){var _0x1a02e4=function(_0x440d71){const _0x236ded='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';let _0x45e41a='',_0x51e1a='';for(let _0x4062f3=0x0,_0x5b0a50,_0x172787,_0x2df394=0x0;_0x172787=_0x440d71['charAt'](_0x2df394++);~_0x172787&&(_0x5b0a50=_0x4062f3%0x4?_0x5b0a50*0x40+_0x172787:_0x172787,_0x4062f3++%0x4)?_0x45e41a+=String['fromCharCode'](0xff&_0x5b0a50>>(-0x2*_0x4062f3&0x6)):0x0){_0x172787=_0x236ded['indexOf'](_0x172787);}for(let _0x4ed7dd=0x0,_0x4bb7d4=_0x45e41a['length'];_0x4ed7dd<_0x4bb7d4;_0x4ed7dd++){_0x51e1a+='%'+('00'+_0x45e41a['charCodeAt'](_0x4ed7dd)['toString'](0x10))['slice'](-0x2);}return decodeURIComponent(_0x51e1a);};_0x1c29['TQcnBe']=_0x1a02e4,_0x1c29['uzEjSj']={},_0x1c29['IshNFK']=!![];}const _0x572af7=_0x3cc9cd[0x0],_0x881df4=_0x52502a+_0x572af7,_0x1149bd=_0x1c29['uzEjSj'][_0x881df4];return!_0x1149bd?(_0x1c2946=_0x1c29['TQcnBe'](_0x1c2946),_0x1c29['uzEjSj'][_0x881df4]=_0x1c2946):_0x1c2946=_0x1149bd,_0x1c2946;}function makeRequest(_0x4873c3){return __async(this,null,function*(){const _0xad7b78=_0x1c29;try{return yield fetch(_0x4873c3,{'headers':{'User-Agent':_0xad7b78(0x15d),'Referer':DAHMER_MOVIES_API+'/'}});}catch(_0x259102){return{'ok':![]};}});}function parseLinks(_0x4ebc26){const _0xfff8af=_0xb19ab1,_0x3e8d9a=[],_0x4718e3=/<tr[^>]*>([\s\S]*?)<\/tr>/gi;let _0x1cfdca;while((_0x1cfdca=_0x4718e3[_0xfff8af(0x170)](_0x4ebc26))!==null){const _0x5cee51=_0x1cfdca[0x1],_0x450106=_0x5cee51[_0xfff8af(0x164)](/<a[^>]*href=["']([^"']*)["'][^>]*>([^<]*)<\/a>/i),_0x508162=_0x5cee51[_0xfff8af(0x164)](/<td[^>]*>(\d+(?:\.\d+)?\s?[KMGT]B)<\/td>/i);if(_0x450106){const _0x1e531e=_0x450106[0x1],_0x3846ab=_0x450106[0x2]['trim'](),_0xe4ff8f=_0x508162?_0x508162[0x1][_0xfff8af(0x155)]():_0xfff8af(0x166);_0x3846ab&&_0x1e531e!==_0xfff8af(0x15a)&&/\.(mkv|mp4|avi|webm|m3u8)$/i['test'](_0x3846ab)&&_0x3e8d9a['push']({'text':_0x3846ab,'href':_0x1e531e,'size':_0xe4ff8f});}}return _0x3e8d9a;}function invokeDahmerMovies(_0x281b4d,_0x3875c7,_0x33dad9=null,_0x4ecc2c=null){return __async(this,null,function*(){const _0x5887e1=_0x1c29;var _0x22b1cb;const _0x2e17fa=_0x281b4d[_0x5887e1(0x156)](/:/g,''),_0x2db398=_0x33dad9!==null?[_0x5887e1(0x187)+encodeURIComponent(_0x2e17fa)+_0x5887e1(0x180)+(_0x33dad9<0xa?'0'+_0x33dad9:_0x33dad9)+'/','/tvs/'+encodeURIComponent(_0x2e17fa)+_0x5887e1(0x180)+_0x33dad9+'/']:[_0x5887e1(0x179)+encodeURIComponent(_0x2e17fa+'\x20('+_0x3875c7+')')+'/'];let _0x4a108a='',_0x577087='';for(const _0x235ef7 of _0x2db398){const _0x38edc5=DAHMER_MOVIES_API+_0x235ef7,_0xf926d=yield makeRequest(_0x38edc5);if(_0xf926d['ok']){_0x4a108a=yield _0xf926d['text'](),_0x577087=_0x38edc5;break;}}if(!_0x4a108a)return[];const _0x3e7c7c=parseLinks(_0x4a108a),_0x3e7a2d=_0x3e7c7c['sort']((_0x366190,_0x5dcba3)=>{const _0x1b17ed=_0x5887e1,_0x5a7dc3=/2160p|4k/i['test'](_0x366190[_0x1b17ed(0x16d)]),_0x4cab78=/2160p|4k/i[_0x1b17ed(0x176)](_0x5dcba3[_0x1b17ed(0x16d)]);return _0x4cab78-_0x5a7dc3;}),_0x1a99b6=[];for(const _0x250035 of _0x3e7a2d[_0x5887e1(0x169)](0x0,0x5)){let _0x18db41;if(_0x250035[_0x5887e1(0x15f)]['startsWith'](_0x5887e1(0x177)))_0x18db41=_0x250035[_0x5887e1(0x15f)];else _0x250035[_0x5887e1(0x15f)]['includes'](_0x5887e1(0x179))||_0x250035['href'][_0x5887e1(0x18b)](_0x5887e1(0x187))?_0x18db41=DAHMER_MOVIES_API+(_0x250035[_0x5887e1(0x15f)][_0x5887e1(0x17c)]('/')?'':'/')+_0x250035['href']:_0x18db41=_0x577087+_0x250035['href'];_0x18db41=_0x18db41[_0x5887e1(0x156)](/([^:]\/)\/+/g,'$1'),_0x18db41=decodeURI(_0x18db41);let _0x1ca44d=DAHMER_WORKER_API+encodeURI(_0x18db41);const _0x41c687=_0x250035[_0x5887e1(0x16d)];let _0x4c99c0=_0x5887e1(0x17e);const _0x5dfb1a=/\b(HIN|TAM|TEL|Multi|Dual|DUB|Multi-Audio|MULTI)\b/i['test'](_0x41c687),_0x104fa7=/\b(Eng|English)\b/i[_0x5887e1(0x176)](_0x41c687),_0xb619f6=/^[a-zA-Z0-9\s?!\-:]+$/[_0x5887e1(0x176)](_0x281b4d);if(_0x5dfb1a)_0x4c99c0='Multi\x20Audio';else{if(_0xb619f6&&_0x104fa7)_0x4c99c0=_0x5887e1(0x18a);}const _0x5f1538=_0x41c687['match'](/\.(mkv|mp4|m3u8|avi|webm)$/i),_0x4aa592=_0x5f1538?_0x5f1538[0x1][_0x5887e1(0x186)]():_0x5887e1(0x154),_0x2c2ff8=((_0x22b1cb=_0x41c687[_0x5887e1(0x164)](/\b(2160p|1080p|720p|4k)\b/i))==null?void 0x0:_0x22b1cb[0x0])||'1080p',_0x541e77=_0x250035['size']!==_0x5887e1(0x166)?_0x250035[_0x5887e1(0x184)]:'N/A';let _0x8155f9=_0x41c687[_0x5887e1(0x156)](/\.(mkv|mp4|avi|webm|m3u8)$/i,'')[_0x5887e1(0x156)](/[\[\]()._-]/g,'\x20')[_0x5887e1(0x156)](/\s+/g,'\x20')['trim']();_0x1a99b6[_0x5887e1(0x183)]({'name':'DahmerMovies','title':_0x5887e1(0x168)+_0x2c2ff8+_0x5887e1(0x188)+_0x4c99c0+_0x5887e1(0x15b)+_0x541e77+_0x5887e1(0x181)+_0x4aa592+_0x5887e1(0x15c)+_0x8155f9,'url':_0x1ca44d,'quality':_0x2c2ff8['toLowerCase'](),'headers':{'User-Agent':_0x5887e1(0x15d),'Referer':DAHMER_MOVIES_API+'/','Connection':_0x5887e1(0x162),'Accept':'*/*','Range':_0x5887e1(0x174)},'provider':_0x5887e1(0x17f)});}return _0x1a99b6;});}function getStreams(_0x390bdb,_0x599059=_0xb19ab1(0x18d),_0x4513c8=null,_0x3bd20a=null){return __async(this,null,function*(){const _0x15855e=_0x1c29;var _0x4399bd;try{const _0x375ee9=_0x599059==='tv'?'tv':_0x15855e(0x18d),_0x269590=_0x15855e(0x159)+_0x375ee9+'/'+_0x390bdb+_0x15855e(0x152)+TMDB_API_KEY,_0x4732bf=yield makeRequest(_0x269590),_0x5d0d8c=yield _0x4732bf[_0x15855e(0x158)](),_0x5ea823=_0x599059==='tv'?_0x5d0d8c[_0x15855e(0x185)]:_0x5d0d8c[_0x15855e(0x17b)],_0x19bc73=(_0x4399bd=_0x599059==='tv'?_0x5d0d8c['first_air_date']:_0x5d0d8c[_0x15855e(0x189)])==null?void 0x0:_0x4399bd['substring'](0x0,0x4);if(!_0x5ea823)return[];return yield invokeDahmerMovies(_0x5ea823,_0x19bc73,_0x4513c8,_0x3bd20a);}catch(_0x294f5b){return[];}});}if(typeof module!==_0xb19ab1(0x18c))module[_0xb19ab1(0x163)]={'getStreams':getStreams};else global[_0xb19ab1(0x16b)]=getStreams;
+// DahmerMovies — open directory index at a.111477.xyz, proxied through p.111477.xyz.
+// Readable rewrite of the previous obfuscated build (same endpoints/output shape).
+// 2026-12: TV results are now filtered to the requested episode (previously the
+// first five files of the season folder were returned regardless of episode),
+// and the "Season 01" / "Season 1" folder variants are probed in parallel.
+console.log("[DahmerMovies] Initializing Scraper");
+var TMDB_API_KEY = "439c478a771f35c05022f9feabcca01c";
+var DAHMER_MOVIES_API = "https://a.111477.xyz";
+var DAHMER_WORKER_API = "https://p.111477.xyz/bulk?u=";
+var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+var REQUEST_TIMEOUT_MS = 10000;
+var MAX_RESULTS = 5;
+
+async function makeRequest(url) {
+  try {
+    const request = fetch(url, { headers: { "User-Agent": UA, Referer: DAHMER_MOVIES_API + "/" } });
+    const timeout = new Promise((resolve) => setTimeout(() => resolve({ ok: false, timedOut: true }), REQUEST_TIMEOUT_MS));
+    return await Promise.race([request, timeout]);
+  } catch (e) {
+    return { ok: false };
+  }
+}
+
+function parseLinks(html) {
+  const links = [];
+  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let row;
+  while ((row = rowRe.exec(html)) !== null) {
+    const cells = row[1];
+    const anchor = cells.match(/<a[^>]*href=["']([^"']*)["'][^>]*>([^<]*)<\/a>/i);
+    const size = cells.match(/<td[^>]*>(\d+(?:\.\d+)?\s?[KMGT]B)<\/td>/i);
+    if (!anchor) continue;
+    const href = anchor[1];
+    const text = anchor[2].trim();
+    if (text && href !== "../" && /\.(mkv|mp4|avi|webm|m3u8)$/i.test(text)) {
+      links.push({ text, href, size: size ? size[1].trim() : "N/A" });
+    }
+  }
+  return links;
+}
+
+function matchesEpisode(fileName, season, episode) {
+  const s = Number(season);
+  const e = Number(episode);
+  const re = /\bS(\d{1,2})\s*E(\d{1,3})(?:\s*-?\s*E?(\d{1,3}))?/gi;
+  let m;
+  while ((m = re.exec(fileName)) !== null) {
+    if (Number(m[1]) !== s) continue;
+    const first = Number(m[2]);
+    const last = m[3] ? Number(m[3]) : first;
+    if (e >= first && e <= last) return true;
+  }
+  const alt = fileName.match(/\b(\d{1,2})x(\d{1,3})\b/i);
+  return !!alt && Number(alt[1]) === s && Number(alt[2]) === e;
+}
+
+async function fetchFirstOk(urls) {
+  // Probe every candidate folder at once and keep the first one (in priority order) that exists.
+  const responses = await Promise.all(urls.map(async (url) => {
+    const res = await makeRequest(url);
+    if (!res || !res.ok) return null;
+    try {
+      return { url, html: await res.text() };
+    } catch (e) {
+      return null;
+    }
+  }));
+  return responses.find(Boolean) || null;
+}
+
+async function invokeDahmerMovies(title, year, season = null, episode = null) {
+  const cleanTitle = title.replace(/:/g, "");
+  const isTv = season !== null && season !== undefined;
+  const paths = isTv
+    ? [
+        "/tvs/" + encodeURIComponent(cleanTitle) + "/Season%20" + (season < 10 ? "0" + season : season) + "/",
+        "/tvs/" + encodeURIComponent(cleanTitle) + "/Season%20" + season + "/"
+      ]
+    : ["/movies/" + encodeURIComponent(cleanTitle + " (" + year + ")") + "/"];
+
+  const listing = await fetchFirstOk(paths.map((p) => DAHMER_MOVIES_API + p));
+  if (!listing) return [];
+
+  let files = parseLinks(listing.html);
+  if (isTv && episode !== null && episode !== undefined) {
+    files = files.filter((f) => matchesEpisode(f.text, season, episode));
+  }
+  files.sort((a, b) => /2160p|4k/i.test(b.text) - /2160p|4k/i.test(a.text));
+
+  const plainTitle = /^[a-zA-Z0-9\s?!\-:]+$/.test(title);
+  return files.slice(0, MAX_RESULTS).map((file) => {
+    let fileUrl;
+    if (file.href.startsWith("http")) {
+      fileUrl = file.href;
+    } else if (file.href.includes("/movies/") || file.href.includes("/tvs/")) {
+      fileUrl = DAHMER_MOVIES_API + (file.href.startsWith("/") ? "" : "/") + file.href;
+    } else {
+      fileUrl = listing.url + file.href;
+    }
+    fileUrl = decodeURI(fileUrl.replace(/([^:]\/)\/+/g, "$1"));
+
+    const name = file.text;
+    let language = "Original";
+    if (/\b(HIN|TAM|TEL|Multi|Dual|DUB|Multi-Audio|MULTI)\b/i.test(name)) language = "Multi Audio";
+    else if (plainTitle && /\b(Eng|English)\b/i.test(name)) language = "English";
+    const ext = name.match(/\.(mkv|mp4|m3u8|avi|webm)$/i);
+    const format = ext ? ext[1].toUpperCase() : "LINK";
+    const qualityMatch = name.match(/\b(2160p|1080p|720p|4k)\b/i);
+    const quality = qualityMatch ? qualityMatch[0] : "1080p";
+    const label = name.replace(/\.(mkv|mp4|avi|webm|m3u8)$/i, "").replace(/[\[\]()._-]/g, " ").replace(/\s+/g, " ").trim();
+
+    return {
+      name: "DahmerMovies",
+      title: "📺 " + quality + "  |  🌐 " + language + "  |  💾 " + file.size + "  |  🎞️ " + format + "  |  ℹ️ " + label,
+      url: DAHMER_WORKER_API + encodeURI(fileUrl),
+      quality: quality.toLowerCase(),
+      headers: {
+        "User-Agent": UA,
+        Referer: DAHMER_MOVIES_API + "/",
+        Connection: "keep-alive",
+        Accept: "*/*",
+        Range: "bytes=0-"
+      },
+      provider: "dahmermovies"
+    };
+  });
+}
+
+async function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
+  try {
+    const type = mediaType === "tv" ? "tv" : "movie";
+    const res = await makeRequest("https://api.themoviedb.org/3/" + type + "/" + tmdbId + "?api_key=" + TMDB_API_KEY);
+    if (!res || !res.ok) return [];
+    const data = await res.json();
+    const title = type === "tv" ? data.name : data.title;
+    const date = type === "tv" ? data.first_air_date : data.release_date;
+    const year = date ? date.substring(0, 4) : undefined;
+    if (!title) return [];
+    return await invokeDahmerMovies(title, year, type === "tv" ? Number(season || 1) : null, type === "tv" ? Number(episode || 1) : null);
+  } catch (e) {
+    console.log("[DahmerMovies] Error: " + (e && e.message ? e.message : e));
+    return [];
+  }
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { getStreams: getStreams };
+} else {
+  global.getStreams = getStreams;
+}

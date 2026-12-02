@@ -572,6 +572,10 @@ function isMovieBoxEpisodicType(mediaType) {
 function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
   return __async(this, null, function* () {
     console.log(`[MovieBox] Querying streams for TMDB: ${tmdbId}, Type: ${mediaType}`);
+    // Warm the visitor session while TMDB resolves; both are independent and
+    // getCachedToken() dedupes concurrent callers.
+    initializeSession();
+    getCachedToken().catch(() => null);
     const details = yield fetchTmdbDetails(tmdbId, mediaType);
     if (!details)
       return [];
