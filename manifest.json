@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.24",
+  "version": "1.7.25",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -75,7 +75,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.6.13",
+      "version": "1.6.14",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -500,14 +500,14 @@
       "id": "netmirror",
       "name": "NetMirror",
       "description": "NetMirror with exact title/year identity plus season and episode selection.",
-      "version": "1.6.5",
+      "version": "1.6.6",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/netmirror.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": true,
       "formats": [
         "mp4",

@@ -285,7 +285,8 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     const reportedEpisode = episodeFirst ? parseInt(episodeFirst[1], 10) : seasonFirst ? parseInt(seasonFirst[2], 10) : null;
     const titleMatches = !responseTitle || responseTitle === expectedTitle;
     const episodeMatches = mediaType !== "tv" || reportedSeason === null || reportedEpisode === null || (reportedSeason === season && reportedEpisode === episode);
-    if (["ok", "otp"].includes(playerStatus) && /^https?:\/\//i.test(streamUrl) && titleMatches && episodeMatches) {
+    // "otp" (usertoken "none") is the guest response: a 10-minute preview playlist, not the title.
+    if (playerStatus === "ok" && /^https?:\/\//i.test(streamUrl) && titleMatches && episodeMatches) {
       const streamTitle = mediaType === "tv" ? title + " S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0") : title;
       return [{
         name: "NetMirror (" + platformKey.charAt(0).toUpperCase() + platformKey.slice(1) + ")",

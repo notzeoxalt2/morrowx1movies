@@ -671,6 +671,19 @@ function findBestMatch(subjects, tmdbTitle, tmdbYear, mediaType, requestedSeason
     return bestMatch;
   return null;
 }
+// play-info often returns only a 15-minute preview (".../preview/..." DASH, duration 900 s)
+// for the original/Hindi audio; the full files are in the resource list instead.
+function isMovieBoxPreview(stream, url) {
+  const u = String(url || (stream && stream.url) || "");
+  if (/\/preview\//i.test(u)) return true;
+  const d = Number(stream && stream.duration);
+  return d > 0 && d <= 960;
+}
+// "480,720,1080" -> 1080 (adaptive DASH/HLS: label by the best rendition).
+function maxQualityNumber(value) {
+  const nums = String(value || "").match(/\d{3,4}/g) || [];
+  return nums.reduce((best, n) => Math.max(best, parseInt(n, 10)), 0);
+}
 function isMovieBoxPlaceholderUrl(value) {
   const lower = String(value || "").toLowerCase();
   return lower.includes("1c7de0bd3393702d9191801f15f88f8d") ||
@@ -797,7 +810,7 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
           : [];
         const hasUsableV2Streams = streamsList.some((stream) => {
           const url = stream && (extractPolicyResource(stream.signCookie) || stream.url || "");
-          return !!url && !isMovieBoxPlaceholderUrl(url) && !isUnsupportedMovieBoxHost(url);
+          return !!url && !isMovieBoxPlaceholderUrl(url) && !isUnsupportedMovieBoxHost(url) && !isMovieBoxPreview(stream, url);
         });
         // Some catalog entries return an empty/notice-only v2 response while
         // the legacy play-info endpoint still has the exact requested episode.
@@ -824,21 +837,28 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
               const finalStreamUrl = policyUrl || rawStreamUrl;
               if (!finalStreamUrl || isMovieBoxPlaceholderUrl(finalStreamUrl) || isUnsupportedMovieBoxHost(finalStreamUrl))
                 continue;
+              if (isMovieBoxPreview(stream, finalStreamUrl)) {
+                console.log(`[MovieBox] Skipping ${item.lang || "Original"} preview (${stream.duration || "?"}s)`);
+                continue;
+              }
               let formatType = getFormatType(finalStreamUrl);
               if (stream.format && stream.format.toUpperCase() === "HLS")
                 formatType = "HLS";
               const qualLabel = stream.resolutions || stream.quality || "Auto";
-              const qualNum = parseQualityNumber(qualLabel);
+              const qualNum = maxQualityNumber(qualLabel) || parseQualityNumber(qualLabel);
               const quality = qualNum ? `${qualNum}p` : "Auto";
               const streamId = stream.id || `${item.id}|${season}|${episode}`;
               const subtitles = [];
-              const movieBoxCaptionLookup = { subjectId: item.id, streamId, lang: item.lang };
+              const movieBoxCaptionLookup = { subjectId: item.id, streamId, lang: item.lang, episode };
               itemStreams.push({
                 name: "MovieBox",
                 title: `${mediaTitle}${season > 0 ? ` S${season}E${episode}` : ""} (${item.lang}) - ${quality} [${formatType}]`,
                 url: finalStreamUrl,
                 quality,
-                headers: __spreadValues({
+                // Direct MP4s on bcdn*.hakunaymatata.com answer 429 when sent the API-site Referer.
+                headers: __spreadValues(/\.mp4(\?|$)/i.test(finalStreamUrl) ? {
+                  "User-Agent": userAgent
+                } : {
                   "Referer": MOVIEBOX_STREAM_REFERER,
                   "User-Agent": userAgent
                 }, signCookie ? { "Cookie": signCookie.split(";").map((part) => part.trim()).filter(Boolean).join("; ") } : {}),
@@ -850,7 +870,9 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
               hasValidStream = true;
             }
           }
-          if (!hasValidStream) {
+          // Always merge the resource list: it carries the full-length files at every
+          // resolution (play-info often has one rendition, or only a 15-minute preview).
+          {
             const resourceUrls = [
               movieBoxResourceListUrl(item.id, season, episode),
               movieBoxResourceListFallbackUrl(item.id, season, episode),
@@ -944,7 +966,7 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
               if (itemStreams.some((stream) => stream.url === resourceUrl))
                 continue;
               const subtitles = [];
-              const movieBoxCaptionLookup = { subjectId: item.id, streamId: resourceId, lang: item.lang };
+              const movieBoxCaptionLookup = { subjectId: item.id, streamId: resourceId, lang: item.lang, episode };
               itemStreams.push({
                 name: "MovieBox",
                 title: `${mediaTitle}${season > 0 ? ` S${season}E${episode}` : ""} (${item.lang}) - ${quality} [${getFormatType(resourceUrl)}]`,
@@ -1001,26 +1023,58 @@ function getStreamLinks(subjectId, season = 0, episode = 0, mediaTitle = "", med
       const lookup = stream.movieBoxCaptionLookup;
       delete stream.movieBoxCaptionLookup;
       if (!lookup) return [stream, []];
-      try { return [stream, await fetchSubtitles(lookup.subjectId, lookup.streamId, lookup.lang)]; }
+      try { return [stream, await fetchSubtitles(lookup.subjectId, lookup.streamId, lookup.lang, lookup.episode)]; }
       catch (_) { return [stream, []]; }
     }));
+    // Check every link while captions load; dead/expired CDN links are dropped.
+    const linkChecks = Promise.all(uniqueStreams.map((stream) => checkMovieBoxStream(stream)));
     let captionTimer;
     const captions = yield Promise.race([
       captionLookups,
-      new Promise((resolve) => { captionTimer = setTimeout(() => resolve(null), 900); })
+      new Promise((resolve) => { captionTimer = setTimeout(() => resolve(null), 3000); })
     ]);
     if (captionTimer) clearTimeout(captionTimer);
     if (Array.isArray(captions)) {
       captions.forEach(([stream, subtitles]) => { stream.subtitles = subtitles; });
     }
-    return uniqueStreams;
+    const alive = yield linkChecks;
+    const working = uniqueStreams.filter((stream, i) => alive[i]);
+    console.log(`[MovieBox] Link check: ${working.length}/${uniqueStreams.length} working`);
+    return working;
   });
 }
-function fetchSubtitles(subjectId, streamId, langLabel) {
+// A link is kept unless the host definitively refuses it (4xx/5xx, or a manifest that isn't one).
+// Timeouts keep the link: a slow check is not proof it's dead.
+function checkMovieBoxStream(stream) {
+  return __async(this, null, function* () {
+    const url = String(stream.url || "");
+    const isManifest = /\.(mpd|m3u8)(\?|$)/i.test(url) || /\/(dash|hls|low)\//i.test(url);
+    const headers = Object.assign({}, stream.headers || {}, isManifest ? {} : { Range: "bytes=0-1" });
+    let timer;
+    try {
+      const res = yield Promise.race([
+        fetch(url, { headers, timeoutMs: 5000 }),
+        new Promise((resolve) => { timer = setTimeout(() => resolve(null), 5500); })
+      ]);
+      if (!res || !res.status) return true;
+      if (res.status >= 400) return false;
+      if (isManifest) {
+        const body = String(yield res.text()).trimStart().slice(0, 200);
+        return /^(#EXTM3U|<\?xml|<MPD)/i.test(body);
+      }
+      return true;
+    } catch (e) {
+      return true;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  });
+}
+function fetchSubtitles(subjectId, streamId, langLabel, episodeNum) {
   return __async(this, null, function* () {
     const subtitles = [];
     const streamCapUrl = `${API_BASE}/wefeed-mobile-bff/subject-api/get-stream-captions?subjectId=${subjectId}&streamId=${streamId}`;
-    const extCapUrl = `${API_BASE}/wefeed-mobile-bff/subject-api/get-ext-captions?subjectId=${subjectId}&resourceId=${streamId}&episode=0`;
+    const extCapUrl = `${API_BASE}/wefeed-mobile-bff/subject-api/get-ext-captions?subjectId=${subjectId}&resourceId=${streamId}&episode=${Number(episodeNum) || 0}`;
     const responses = yield Promise.all([
       movieBoxRequest("GET", streamCapUrl, null).catch(() => null),
       movieBoxRequest("GET", extCapUrl, null).catch(() => null)
