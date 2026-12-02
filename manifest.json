@@ -1,13 +1,13 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.20.3",
+  "version": "1.20.4",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.8.2",
+      "version": "1.8.3",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -23,14 +23,15 @@
       ],
       "logo": "https://i.postimg.cc/DZpW6Xfb/4khdhub.png",
       "contentLanguage": [
-        "en"
+        "en",
+        "hi"
       ]
     },
     {
       "id": "vegamovies",
       "name": "VegaMovies",
       "description": "VegaMovies streaming with high-quality direct links",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": "piratezoro9",
       "supportedTypes": [
         "movie",
@@ -53,7 +54,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -78,7 +79,7 @@
       "id": "vidlink",
       "name": "VidLink",
       "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -100,14 +101,14 @@
       "id": "dahmermovies",
       "name": "Dahmermovies",
       "description": "1080p Movies from Dahmermovies",
-      "version": "1.6.5",
+      "version": "1.6.6",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/dahmermovies.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": true,
       "formats": [
         "mp4",
@@ -123,7 +124,7 @@
       "id": "moviesdrive",
       "name": "MoviesDrive",
       "description": "MoviesDrive - Movies and TV shows with multiple streaming servers",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": "PirateZoro9",
       "supportedTypes": [
         "movie",
@@ -147,7 +148,7 @@
       "id": "movies4u",
       "name": "Movies4u",
       "description": "Hollywood, Bollywood movies including web series, & Hindi dubbed movies in HD quality",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -171,7 +172,7 @@
       "id": "movieshunt",
       "name": "≡ƒÄ¼ MoviesHunt",
       "description": "Hollywood & Bollywood Movies in Multi Language",
-      "version": "1.7.0",
+      "version": "1.7.1",
       "author": "piratezoro9",
       "supportedTypes": [
         "movie",
@@ -193,7 +194,7 @@
       "id": "allmovieland",
       "name": "AllMovieLand",
       "description": "AllMovieLand streaming provider with multi-language support",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -217,7 +218,7 @@
       "id": "kisskh",
       "name": "≡ƒÆï Kisskh",
       "description": "Streams Korean dramas and movies from kisskh",
-      "version": "1.7.3",
+      "version": "1.7.4",
       "author": "Michat88",
       "supportedTypes": [
         "movie",
@@ -242,7 +243,7 @@
       "id": "castle",
       "name": "Castle",
       "description": "Castle with exact title/year selection and season-safe episode matching.",
-      "version": "1.6.7",
+      "version": "1.6.8",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -264,7 +265,7 @@
       "id": "einthusan",
       "name": "Einthustan",
       "description": "1080p Movies in Multi-Lang",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Γ£«Γÿå[D3ADLY]ΓÿåΓ£«",
       "supportedTypes": [
         "movie",
@@ -289,7 +290,7 @@
       "id": "fibwatch",
       "name": "FibWatch",
       "description": "Watch Movies, Series, Anime in English & Hindi",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -312,7 +313,7 @@
       "id": "movieblast",
       "name": "MovieBlast",
       "description": "MovieBlast - Hindi, Tamil, Telugu & English Movies/Series with multi-quality streams",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -338,7 +339,7 @@
       "id": "movix",
       "name": "Movix VF",
       "description": "Movies and TV series in English & French (dubbed/subtitled)",
-      "version": "1.6.3",
+      "version": "1.6.4",
       "author": "wooodyhood",
       "supportedTypes": [
         "movie",
@@ -361,7 +362,7 @@
       "id": "netmirror",
       "name": "NetMirror",
       "description": "NetMirror (Netflix/Prime/Hotstar). Full streams need your own NetMirror login in this provider's settings; without it only previews exist and nothing is listed. An optional NetMirror TV Usertoken (from your own OTP unlock in the NetMirror TV app) can be set instead.",
-      "version": "1.6.10",
+      "version": "1.6.11",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",
@@ -387,7 +388,7 @@
       "id": "purstream",
       "name": "Purstream",
       "description": "Films and series in French (VF) / subtitled French (VOSTFR) / multi-language (MULTI) from purstream.art.",
-      "version": "1.6.5",
+      "version": "1.6.6",
       "author": "wooodyhood",
       "supportedTypes": [
         "movie",
@@ -410,7 +411,7 @@
       "id": "onlykdrama",
       "name": "≡ƒ½░ OnlyKDrama",
       "description": "Asian Drama",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Moiz Ahmed + Codex",
       "supportedTypes": [
         "movie",
@@ -433,7 +434,7 @@
       "id": "dramachi",
       "name": "DramaChi",
       "description": "Asian drama episodes with exact season/episode matching and available language rips.",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow adaptation of MovieBox-TUI API flow",
       "supportedTypes": [
         "tv"
@@ -471,7 +472,7 @@
         "en",
         "und"
       ],
-      "version": "1.0.3",
+      "version": "1.0.4",
       "description": "Actual CinemaBZ public servers; exact TMDB movie/season/episode queries. Selected Reacher S1E1/S2E1 and Fight Club decoded through Morrow.",
       "logo": "https://cinema.army/favicon.ico"
     },
@@ -479,7 +480,7 @@
       "id": "streamingunity",
       "name": "StreamingUnity",
       "description": "StreamingUnity / VixCloud HLS with Italian + original audio and subtitles",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -499,7 +500,7 @@
       "id": "yupflix",
       "name": "Yupflix",
       "description": "Yupflix direct files (VegaMovies + Bollywood library via FSL/10Gbps/G-Direct/Pixeldrain)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -520,7 +521,7 @@
       "id": "rivo",
       "name": "Rivo",
       "description": "rivo.st direct player (f.rivo.st): Oracle/Phoenix/Kraken/Titan HLS servers, up to 4K, OpenSubtitles",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -539,7 +540,7 @@
       "id": "bingr",
       "name": "Bingr",
       "description": "bingr.st via its vidly.pro player: Edge/Prism/Nimbus/Comet/Citadel/Ember HLS servers, multi-audio (EN/HI/TA/FR/RU...)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -560,7 +561,7 @@
       "id": "movy",
       "name": "Movy",
       "description": "movy.sx / Vidy: Miami/Boise 4K, Oakland, Phoenix, Vegas, Nashville + German/French/Spanish servers",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -584,7 +585,7 @@
       "id": "bollyflix",
       "name": "BollyFlix",
       "description": "BollyFlix — GDFlix instant links for Bollywood movies and Hindi web series (links expire ~1 min after listing)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -604,7 +605,7 @@
       "id": "hdhub4u-v2",
       "name": "HDHub4u",
       "description": "HDHub4u — HubCloud/HubCDN links (IMDb-matched) for Bollywood, Hindi-dubbed movies and series",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -624,7 +625,7 @@
       "id": "moviesmod-v2",
       "name": "MoviesMod",
       "description": "MoviesMod — DriveSeed instant links for Hindi-dubbed movies and series (links expire ~1 min after listing)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -645,7 +646,7 @@
       "id": "worldfree4u",
       "name": "WorldFree4u",
       "description": "WorldFree4u — HubCloud/pixeldrain links for Bollywood and Hindi-dubbed movies",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -664,7 +665,7 @@
       "id": "desicinemas",
       "name": "DesiCinemas",
       "description": "DesiCinemas / MoviesBazar — Vidmoly HLS with subtitles for Bollywood and South-Indian titles",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -683,7 +684,7 @@
       "id": "desiflix",
       "name": "DesiFlix",
       "description": "DesiFlix addon: Indian movies, web series and Hollywood titles with Hindi dubs as direct 1080p/720p files",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -706,7 +707,7 @@
       "id": "tamilblasters",
       "name": "TamilBlasters",
       "description": "TamilBlasters — LuluStream HLS for Tamil/Telugu/Malayalam/Kannada/Hindi movies and series",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -729,7 +730,7 @@
       "id": "vidbolt",
       "name": "VidBolt",
       "description": "vidbolt.pro TMDB embed: Orion/Callisto/Luna/Vega/Dracula servers, HLS + per-language MP4 (incl. Hindi/Tamil/Telugu), subtitles",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -752,7 +753,7 @@
       "id": "vidnest",
       "name": "VidNest",
       "description": "vidnest.fun TMDB embed (promox API): vidzee/flixhq/rpmvid/allmovies/goodstream servers, up to 4K, multi-language, subtitles",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -774,7 +775,7 @@
       "id": "xpass",
       "name": "XPass",
       "description": "play.xpass.top TMDB embed: VIP/LUL/MOL/WIS/BOX/MEG servers, subtitles from sub.1x2.space",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -794,7 +795,7 @@
       "id": "cloudypk",
       "name": "Cloudy.pk",
       "description": "Hindi, Hindi-dubbed and Punjabi movies (VOE, StreamWish/VidHide, GXPlayer, Vidmoly, Streamtape, MixDrop, Dood, ok.ru)",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -814,7 +815,7 @@
       "id": "tamilgun",
       "name": "TamilGun",
       "description": "Tamil movies (PlayHQ / playallu HLS)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -832,7 +833,7 @@
       "id": "tamilcrow",
       "name": "1TamilCrow",
       "description": "Tamil movies and Tamil TV shows (VOE, VidHide, ok.ru)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -852,7 +853,7 @@
       "id": "kissasian",
       "name": "KissAsian",
       "description": "Asian drama and movies with English subtitles (dramavibe HLS; MyAsianTV mirrors)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -875,7 +876,7 @@
       "id": "vidrift",
       "name": "VidRift",
       "description": "VidRift embed: multi-language dubs (Orion: Original/Hindi/Tamil/Telugu/French/Russian/Spanish…), multi-audio Evion/Vexon HLS, 30+ subtitle languages",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -902,7 +903,7 @@
       "id": "frembed",
       "name": "Frembed",
       "description": "Frembed (French): original-audio VO/VOSTFR first, then French dub (VF); VOE/Dood/Uqload hosts",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -923,7 +924,7 @@
       "id": "devideosrc",
       "name": "DeVideoSrc",
       "description": "DeVideoSrc (German dub): Dropload, SuperVideo, DoodStream, MixDrop, VOE",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -943,7 +944,7 @@
       "id": "gokuhd",
       "name": "GokuHD",
       "description": "Hindi-dubbed anime series and movies via Google-Direct links",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "anime",
@@ -963,7 +964,7 @@
       "id": "downloadhub",
       "name": "DownloadHub",
       "description": "Hindi and Hollywood dual-audio movies and web series (HLS via dhubstream)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -982,7 +983,7 @@
       "id": "jadoocinema",
       "name": "JadooCinema",
       "description": "Bengali and Hindi dubbed movies, 1-click Google-Direct downloads",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1002,7 +1003,7 @@
       "id": "bollyzone",
       "name": "BollyZone",
       "description": "Indian TV serials and daily dramas (HLS via tvlogy)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "tv"
@@ -1020,7 +1021,7 @@
       "id": "framextv",
       "name": "FrameXTV",
       "description": "FrameXTV (framextv.cc) direct HLS mirrors up to 4K, with OpenSubtitles tracks",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1039,7 +1040,7 @@
       "id": "lookmovie",
       "name": "LookMovie",
       "description": "LookMovie catalogue (lmscript.xyz) HLS 480p/720p/1080p, with OpenSubtitles tracks",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1058,7 +1059,7 @@
       "id": "vidspark",
       "name": "VidSpark",
       "description": "VidSpark (vidspark.to) Vidora HLS up to 1080p; partial catalogue",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1077,7 +1078,7 @@
       "id": "hdtoday",
       "name": "HDToday",
       "description": "HDToday (hdtoday.one) Vidmoly HLS via 0123movie.space, key-checked, with subtitles",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1096,7 +1097,7 @@
       "id": "vidsrcbuzz",
       "name": "VidSrc.buzz",
       "description": "2embed.cc's VidSrc.buzz/VidEm.buzz proxied HLS servers (incl. Hindi/regional dubs when listed) with subtitles",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1116,7 +1117,7 @@
       "id": "hdmovie2",
       "name": "HDMovie2",
       "description": "HDMovie2 (hdmovie2.forum) Bollywood/South/Hindi-dubbed movies: Abyss direct MP4 and OK.ru",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -1137,7 +1138,7 @@
       "id": "nxsha",
       "name": "Nxsha",
       "description": "nxsha.space multi-server API: Nitro, AwsPly, CastVid, StreamFlix, 4KHDHub and MoviesDrive files with Hindi/English/Tamil/Telugu audio, 2160p when available; every link checked",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1161,7 +1162,7 @@
       "id": "q62",
       "name": "Q62",
       "description": "q62flix.ws self-hosted HLS: multi-audio releases (often incl. Hindi) with subtitles in the playlist; partial encodes dropped by runtime check. Smaller catalogue",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1181,7 +1182,7 @@
       "id": "zxcstream",
       "name": "ZXCStream",
       "description": "1embed.lol ZXC player (freekz.to): EXPO, NEON, AZURE 4K, MUXE, MOB and SPIDER servers via the site's signed source API; real 2160p on AZURE 4K/MOB, multi-audio (Hindi when present), 10-30 subtitle languages; every playlist checked",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1202,7 +1203,7 @@
       "id": "punkflix",
       "name": "Punkflix",
       "description": "punkflix.net (\"Jennifer 4K\" source of the Cinezo/VidQueen player family used by cinezo.st, arrowtv, 111flix, sweetfox): HLS plus original MKV, 2160p for many movies, Hindi + English audio tracks, VTT subtitles; links checked",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1223,7 +1224,7 @@
       "id": "moonflix",
       "name": "Moonflix",
       "description": "moonflix.website primary \"Orion\" API (vidb onrender, filmu.in streams on rousav.tech): 1080p HLS with multi-audio (often Hindi) and in-stream subtitles; playlist checked",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
