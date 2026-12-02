@@ -2,9 +2,9 @@
 // frembed.bar/.uno/.bond redirect here). Flow: /api/films?id={tmdb}&idType=tmdb or
 // /api/series?id={tmdb}&sa={s}&epi={e}&idType=tmdb (needs a same-site Referer) -> every
 // server link (/api/stream?...&server=...) 302-redirects to a file host (VOE, DoodStream,
-// Uqload, ...) -> direct HLS/MP4 via the host extractors below. Only the original-audio
-// versions are returned (VO = original audio, VOSTFR = original audio + burned/French subs);
-// the French dub (VF) is included too, listed after original-audio versions (language 'fr').
+// Uqload, ...) -> direct HLS/MP4 via the host extractors below. VF = French dub (language fr),
+// VO = original audio, VOSTFR = original audio + French subs (language = TMDB original_language).
+// Original-audio (English) streams are returned before the French dub.
 var FREMBED_BASE = 'https://frembed.rest';
 
 async function frembedResolve(path, referer) {
@@ -37,7 +37,7 @@ function frembedLinks(data) {
     return out;
 }
 
-var FREMBED_LANG = { vf: { tag: 'VF (French dub)', language: 'fr' }, vostfr: { tag: 'VOSTFR (original audio, FR subs)', language: 'und' }, vo: { tag: 'VO (original audio)', language: 'und' } };
+var FREMBED_LANG = { vf: { tag: 'VF (French dub)', language: 'fr' }, vostfr: { tag: 'VOSTFR (original audio, FR subs)', language: null }, vo: { tag: 'VO (original audio)', language: null } };
 
 async function getStreams(tmdbId, mediaType, season, episode) {
     var type = mediaType === 'movie' ? 'movie' : (mediaType === 'tv' || mediaType === 'series') ? 'tv' : null;
@@ -63,6 +63,14 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         var rankLang = { vo: 0, vostfr: 1, vf: 2 };
         var links = frembedLinks(data).slice().sort(function (a, b) { return (rankLang[a.lang] == null ? 3 : rankLang[a.lang]) - (rankLang[b.lang] == null ? 3 : rankLang[b.lang]); });
         if (!links.length) return [];
+        var origLang = 'und';
+        if (links.some(function (l) { return l.lang !== 'vf'; })) {
+            try {
+                var key = (typeof globalThis.TMDB_API_KEY === 'string' && globalThis.TMDB_API_KEY.trim()) || '439c478a771f35c05022f9feabcca01c';
+                var tr = await hostFetch('https://api.themoviedb.org/3/' + type + '/' + id + '?api_key=' + encodeURIComponent(key), { headers: { Accept: 'application/json' } }, 8000);
+                if (tr.ok) origLang = (await tr.json()).original_language || 'und';
+            } catch (_) {}
+        }
         var resolved = await Promise.all(links.map(async function (l) {
             try { return Object.assign({ host: await frembedResolve(l.path, playerPage) }, l); } catch (_) { return null; }
         }));
@@ -77,21 +85,24 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             var list = await extractHost(l.host, FREMBED_BASE + '/', l.label);
             var checked = await Promise.all(list.map(async function (s) { return (await hostAlive(s)) ? s : null; }));
             var lang = FREMBED_LANG[l.lang] || FREMBED_LANG.vf;
+            var code = lang.language || origLang;
+            var langTag = '[' + code.toUpperCase() + ']';
             return checked.filter(Boolean).map(function (s) {
                 return {
-                    name: 'Frembed · ' + lang.tag + ' · ' + hostLabel(l.host, l.label) + (s.tag ? ' ' + s.tag : ''),
-                    title: [title.trim(), s.fileName].filter(Boolean).join(' · ') + ' · ' + lang.tag,
+                    name: 'Frembed · ' + lang.tag + ' ' + langTag + ' · ' + hostLabel(l.host, l.label) + (s.tag ? ' ' + s.tag : ''),
+                    title: [title.trim(), s.fileName].filter(Boolean).join(' · ') + ' · ' + lang.tag + ' ' + langTag,
                     url: s.url,
                     type: s.type,
                     quality: 'Auto',
-                    language: lang.language,
+                    language: code,
                     provider: 'Frembed',
                     headers: s.headers,
                     subtitles: s.subtitles || []
                 };
             });
         }));
-        return [].concat.apply([], results);
+        var rank = function (st) { return st.language === 'en' ? 0 : st.language === 'hi' ? 1 : 2; };
+        return [].concat.apply([], results).sort(function (a, b) { return rank(a) - rank(b); });
     } catch (_) { return []; }
 }
 
@@ -219,6 +230,7 @@ async function extractDood(url, referer) {
     var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', rnd = '';
     for (var i = 0; i < 10; i++) rnd += chars.charAt(Math.floor(Math.random() * chars.length));
     var title = ((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/\s*-\s*DoodStream\s*$/i, '').trim();
+    if (/^[a-z0-9]{12,}$/i.test(title)) title = ''; // upload id, not a name
     return [{ url: base + rnd + '?token=' + token + '&expiry=' + Date.now(), type: 'mp4', headers: { Referer: origin + '/', 'User-Agent': HOST_UA }, subtitles: [], fileName: title }];
 }
 
@@ -297,6 +309,7 @@ async function hostAlive(stream) {
         return r2.status === 200 || r2.status === 206;
     } catch (_) { return false; }
 }
+
 // --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
 // Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
 // Hindi audio, so viewers can spot Hindi links without trying each one.

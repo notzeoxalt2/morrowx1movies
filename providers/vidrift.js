@@ -3,7 +3,8 @@
 // a vidrift.net Referer or none of those headers gets 403. The page bakes in `embedMeta`:
 //  - Orion: multi-language dubs (Original/Hindi/Tamil/Telugu/French/Russian/Spanish/...),
 //    HLS (HEVC) on embed.vidrift.net + MP4 on o1.saltmeadow.link; need Referer + Sec-Fetch-Dest.
-//  - Evion (TV) / Vexon (movies) / BigBang / Selfhost: direct HLS baked into the page.
+//  - Evion (TV) / Vexon (movies) / BigBang / Selfhost: direct multi-audio HLS (English default) baked into the page.
+// Streams carry ISO 639-1 `language` (Orion "Original" = TMDB original_language); English first.
 //  - subtitleTracks: /api/subtitles/... WebVTT in many languages.
 // Vela/Titan/Atlas/Lyra come from /api/source, which Cloudflare currently blocks for
 // non-browser clients (WAF "Attention Required"); they're requested best-effort only.
@@ -13,10 +14,10 @@ var VR_STREAM_HEADERS = { Referer: VR_ORIGIN + '/', 'Sec-Fetch-Dest': 'empty', '
 
 var VR_LANGS = {
     'original': 'und', 'english': 'en', 'hindi': 'hi', 'tamil': 'ta', 'telugu': 'te', 'malayalam': 'ml',
-    'kannada': 'kn', 'bengali': 'bn', 'french': 'fr', 'russian': 'ru', 'spanish': 'es',
+    'kannada': 'kn', 'bengali': 'bn', 'bangla': 'bn', 'marathi': 'mr', 'punjabi': 'pa', 'gujarati': 'gu', 'urdu': 'ur', 'french': 'fr', 'russian': 'ru', 'spanish': 'es',
     'latin american spanish': 'es', 'portuguese': 'pt', 'brazilian portuguese': 'pt', 'ukrainian': 'uk',
     'german': 'de', 'italian': 'it', 'japanese': 'ja', 'korean': 'ko', 'arabic': 'ar', 'turkish': 'tr',
-    'polish': 'pl', 'indonesian': 'id', 'thai': 'th', 'vietnamese': 'vi', 'chinese': 'zh', 'dutch': 'nl'
+    'polish': 'pl', 'indonesian': 'id', 'thai': 'th', 'vietnamese': 'vi', 'chinese': 'zh', 'mandarin': 'zh', 'cantonese': 'zh', 'dutch': 'nl', 'filipino': 'tl', 'tagalog': 'tl', 'persian': 'fa', 'swedish': 'sv', 'greek': 'el', 'hebrew': 'he', 'czech': 'cs', 'hungarian': 'hu', 'romanian': 'ro', 'malay': 'ms'
 };
 
 function vrFetch(url, headers, timeoutMs) {
@@ -80,6 +81,10 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     try {
         var route = type === 'movie' ? 'movie/' + id : 'tv/' + id + '/' + season + '/' + episode;
         var pageUrl = VR_ORIGIN + '/embed/' + route;
+        // TMDB original_language labels Orion's "Original" track (run in parallel with the page).
+        var tmdbKey = (typeof globalThis.TMDB_API_KEY === 'string' && globalThis.TMDB_API_KEY.trim()) || '439c478a771f35c05022f9feabcca01c';
+        var origLangP = vrFetch('https://api.themoviedb.org/3/' + type + '/' + id + '?api_key=' + encodeURIComponent(tmdbKey), { Accept: 'application/json' }, 8000)
+            .then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) { return (j && j.original_language) || 'und'; }, function () { return 'und'; });
         var page = await vrFetch(pageUrl, { 'Sec-Fetch-Dest': 'iframe', 'Sec-Fetch-Mode': 'navigate', Accept: 'text/html' });
         if (!page.ok) return [];
         var html = await page.text();
@@ -94,6 +99,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             return { url: vrAbs(t.url), name: t.label || t.code, language: t.lang || vrLang(t.label), headers: { Referer: VR_ORIGIN + '/', 'User-Agent': VR_UA } };
         }).filter(function (t) { return /^https?:/.test(t.url); });
 
+        var origLang = await origLangP;
         var candidates = [];
         (Array.isArray(meta.orionStreams) ? meta.orionStreams : []).forEach(function (s) {
             var url = vrAbs(s.url || s.proxyUrl);
@@ -101,13 +107,13 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             var dub = String(s.name || '').split(' · ')[1] || 'Original';
             var t = s.type === 'mp4' ? 'mp4' : 'm3u8';
             var h = Array.isArray(s.rungs) && s.rungs[0] ? s.rungs[0].height : 0;
-            candidates.push({ server: 'Orion', detail: dub + (t === 'm3u8' ? ' (HEVC)' : ''), url: url, type: t, language: vrLang(dub), quality: h ? h + 'p' : 'Auto' });
+            candidates.push({ server: 'Orion', detail: dub + (t === 'm3u8' ? ' (HEVC)' : ''), url: url, type: t, language: /^original$/i.test(dub) ? origLang : vrLang(dub), quality: h ? h + 'p' : 'Auto' });
         });
         [['Evion', meta.evionUrl], ['Vexon', meta.vexonUrl], ['BigBang', meta.bigbangUrl], ['Selfhost', meta.selfhostUrl]].forEach(function (p) {
             if (!p[1]) return;
             var url = vrAbs(p[1]);
             var t = p[0] === 'Selfhost' && meta.selfhostKind === 'mp4' ? 'mp4' : (/\.m3u8/.test(url) || p[0] !== 'Selfhost' ? 'm3u8' : 'mp4');
-            candidates.push({ server: p[0], detail: 'Multi-audio', url: url, type: t, language: 'und', quality: 'Auto' });
+            candidates.push({ server: p[0], detail: 'Multi-audio', url: url, type: t, language: 'en', quality: 'Auto' });
         });
 
         // Best-effort: servers that are only reachable through /api/source.
@@ -133,10 +139,14 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         }
 
         var checked = await Promise.all(candidates.map(async function (c) { return (await vrAlive(c.url, c.type)) ? c : null; }));
-        return checked.filter(Boolean).map(function (c) {
+        // English (and original-English) first, then Hindi, then everything else.
+        var rank = function (c) { return c.language === 'en' ? 0 : c.language === 'hi' ? 1 : 2; };
+        var live = checked.filter(Boolean).sort(function (a, b) { return rank(a) - rank(b); });
+        return live.map(function (c) {
+            var langTag = '[' + c.language.toUpperCase() + ']';
             return {
-                name: 'VidRift · ' + c.server + ' · ' + c.detail,
-                title: [title, label].filter(Boolean).join(' · ') + ' · ' + c.detail,
+                name: 'VidRift · ' + c.server + ' · ' + c.detail + ' ' + langTag,
+                title: [title, label].filter(Boolean).join(' · ') + ' · ' + c.detail + ' ' + langTag,
                 url: c.url,
                 type: c.type,
                 quality: c.quality,

@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1036,7 +1036,7 @@
       "id": "vidrift",
       "name": "VidRift",
       "description": "VidRift embed: multi-language dubs (Orion: Original/Hindi/Tamil/Telugu/French/Russian/Spanish…), multi-audio Evion/Vexon HLS, 30+ subtitle languages",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1063,7 +1063,7 @@
       "id": "frembed",
       "name": "Frembed",
       "description": "Frembed (French): original-audio VO/VOSTFR first, then French dub (VF); VOE/Dood/Uqload hosts",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1084,7 +1084,7 @@
       "id": "devideosrc",
       "name": "DeVideoSrc",
       "description": "DeVideoSrc (German dub): Dropload, SuperVideo, DoodStream, MixDrop, VOE",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",

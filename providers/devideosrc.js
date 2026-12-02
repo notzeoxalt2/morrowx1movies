@@ -13,7 +13,7 @@ async function dvsImdbId(tmdbId, type) {
     var r = await hostFetch(url, { headers: { Accept: 'application/json' } }, 8000);
     if (!r.ok) return null;
     var j = await r.json();
-    return /^tt\d+$/.test(j.imdb_id || '') ? j.imdb_id : null;
+    return /^tt\d+$/.test(j.imdb_id || '') ? { imdb: j.imdb_id, title: j.title || '' } : null;
 }
 
 function dvsAttr(html, name) {
@@ -28,8 +28,9 @@ async function getStreams(tmdbId, mediaType, season, episode) {
     season = Number(season); episode = Number(episode);
     if (type === 'tv' && !(season >= 1 && episode >= 1)) return [];
     try {
-        var imdb = await dvsImdbId(id, type);
-        if (!imdb) return [];
+        var ids = await dvsImdbId(id, type);
+        if (!ids) return [];
+        var imdb = ids.imdb;
         var pageUrl = DVS_BASE + (type === 'movie' ? '/custom/movie/' + imdb : '/custom/serial/' + imdb + '/' + season + '/' + episode);
         var page = await hostFetch(pageUrl, { headers: { Referer: DVS_BASE + '/' } });
         if (!page.ok) return [];
@@ -54,7 +55,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         if (!data || data.ok === false || !Array.isArray(data.sources)) return [];
         if (data.imdb_id && data.imdb_id !== imdb) return [];
         if (type === 'tv' && data.season != null && (Number(data.season) !== season || Number(data.episode) !== episode)) return [];
-        var baseTitle = (data.title ? String(data.title) : '') + (type === 'tv' ? ' S' + season + 'E' + episode : '');
+        var baseTitle = (data.title ? String(data.title) : ids.title) + (type === 'tv' ? ' S' + season + 'E' + episode : '');
         var pageSubs = (Array.isArray(data.captions) ? data.captions : []).map(function (c) {
             return { url: absUrl(c.url || c.file, DVS_BASE), name: c.label || c.name || 'Untertitel', language: c.lang || c.language || 'de' };
         }).filter(function (c) { return /^https?:/.test(c.url); });
@@ -70,8 +71,8 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             return checked.filter(Boolean).map(function (s) {
                 var label = hostLabel(src.url, src.name) + (s.tag ? ' ' + s.tag : '');
                 return {
-                    name: 'DeVideoSrc · Server ' + (index + 1) + ' (' + label + ')',
-                    title: [baseTitle.trim(), s.fileName].filter(Boolean).join(' · ') + ' · Deutsch',
+                    name: 'DeVideoSrc · German [DE] · Server ' + (index + 1) + ' (' + label + ')',
+                    title: [baseTitle.trim(), s.fileName].filter(Boolean).join(' · ') + ' · German (Deutsch) [DE]',
                     url: s.url,
                     type: s.type,
                     quality: 'Auto',
@@ -210,6 +211,7 @@ async function extractDood(url, referer) {
     var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', rnd = '';
     for (var i = 0; i < 10; i++) rnd += chars.charAt(Math.floor(Math.random() * chars.length));
     var title = ((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/\s*-\s*DoodStream\s*$/i, '').trim();
+    if (/^[a-z0-9]{12,}$/i.test(title)) title = ''; // upload id, not a name
     return [{ url: base + rnd + '?token=' + token + '&expiry=' + Date.now(), type: 'mp4', headers: { Referer: origin + '/', 'User-Agent': HOST_UA }, subtitles: [], fileName: title }];
 }
 
@@ -288,6 +290,7 @@ async function hostAlive(stream) {
         return r2.status === 200 || r2.status === 206;
     } catch (_) { return false; }
 }
+
 // --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
 // Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
 // Hindi audio, so viewers can spot Hindi links without trying each one.
