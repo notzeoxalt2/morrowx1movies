@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.12.4",
+  "version": "1.13.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1030,6 +1030,74 @@
         "zh",
         "ja",
         "th"
+      ]
+    },
+    {
+      "id": "vidrift",
+      "name": "VidRift",
+      "description": "VidRift embed: multi-language dubs (Orion: Original/Hindi/Tamil/Telugu/French/Russian/Spanish…), multi-audio Evion/Vexon HLS, 30+ subtitle languages",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vidrift.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "ta",
+        "te",
+        "fr",
+        "ru",
+        "es",
+        "pt"
+      ]
+    },
+    {
+      "id": "frembed",
+      "name": "Frembed",
+      "description": "Frembed (French): original-audio VO/VOSTFR first, then French dub (VF); VOE/Dood/Uqload hosts",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/frembed.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "fr",
+        "en"
+      ]
+    },
+    {
+      "id": "devideosrc",
+      "name": "DeVideoSrc",
+      "description": "DeVideoSrc (German dub): Dropload, SuperVideo, DoodStream, MixDrop, VOE",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/devideosrc.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "de"
       ]
     }
   ]
