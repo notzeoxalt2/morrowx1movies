@@ -126,6 +126,21 @@ async function invokeDahmerMovies(title, year, season = null, episode = null) {
   });
 }
 
+async function proxyServes(stream) {
+  try {
+    const headers = Object.assign({}, stream.headers, { Range: "bytes=0-1" });
+    const res = await Promise.race([
+      fetch(stream.url, { headers, timeoutMs: 6000 }),
+      new Promise((resolve) => setTimeout(() => resolve(null), 6500))
+    ]);
+    if (!res || !res.status) return true; // slow is not proof of dead
+    const type = String((res.headers && res.headers.get && res.headers.get("content-type")) || "");
+    return res.status < 400 && !/text\/html/i.test(type);
+  } catch (e) {
+    return true;
+  }
+}
+
 async function getStreams(tmdbId, mediaType = "movie", season = null, episode = null) {
   try {
     const type = mediaType === "tv" ? "tv" : "movie";
@@ -136,7 +151,14 @@ async function getStreams(tmdbId, mediaType = "movie", season = null, episode = 
     const date = type === "tv" ? data.first_air_date : data.release_date;
     const year = date ? date.substring(0, 4) : undefined;
     if (!title) return [];
-    return await invokeDahmerMovies(title, year, type === "tv" ? Number(season || 1) : null, type === "tv" ? Number(episode || 1) : null);
+    const streams = await invokeDahmerMovies(title, year, type === "tv" ? Number(season || 1) : null, type === "tv" ? Number(episode || 1) : null);
+    // All links go through the same p.111477.xyz proxy; if it is refusing (Cloudflare
+    // challenge / 403), none of them will play, so list nothing rather than dead links.
+    if (streams.length && !(await proxyServes(streams[0]))) {
+      console.log("[DahmerMovies] Proxy refused the first link; skipping results");
+      return [];
+    }
+    return streams;
   } catch (e) {
     console.log("[DahmerMovies] Error: " + (e && e.message ? e.message : e));
     return [];

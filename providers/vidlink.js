@@ -459,6 +459,26 @@ function getStreams(tmdbId, mediaType = "movie", seasonNum = null, episodeNum = 
 }
 module.exports = { getStreams };
 
+// --- Morrow: CDN header fix (2026-12) ---
+// VidLink often hands out MovieBox CDN files (*.hakunaymatata.com). That CDN answers
+// 429/428 to browser User-Agents or the vidlink Referer, but serves player/app clients.
+(function () {
+  var APP_UA = "com.community.oneroom/50020119 (Linux; U; Android 10; en_US; 2201117TY; Build/QP1A.191005.007.A3; Cronet/135.0.7012.3)";
+  function fix(list) {
+    if (!Array.isArray(list)) return list;
+    list.forEach(function (stream) {
+      if (stream && /(^|\.)hakunaymatata\.com\//i.test(String(stream.url || "").replace(/^https?:\/\//, ""))) {
+        stream.headers = { "User-Agent": APP_UA };
+      }
+    });
+    return list;
+  }
+  if (typeof module !== "undefined" && module.exports && typeof module.exports.getStreams === "function") {
+    var original = module.exports.getStreams;
+    module.exports.getStreams = function () { return Promise.resolve(original.apply(this, arguments)).then(fix); };
+  }
+})();
+
 // --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
 // Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
 // Hindi audio, so viewers can spot Hindi links without trying each one.

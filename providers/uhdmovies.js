@@ -67,7 +67,7 @@ var import_cheerio_without_node_native2 = __toESM(require("cheerio-without-node-
 
 // src/uhdmovies/constants.js
 var DOMAINS_URL = "https://raw.githubusercontent.com/phisher98/TVVVV/refs/heads/main/domains.json";
-var FALLBACK_DOMAIN = "https://uhdmovies.pink";
+var FALLBACK_DOMAIN = "https://uhdmovies.ceo"; // 2026-12 (uhdmovies.pink no longer resolves)
 var TMDB_API_KEY = "1865f43a0549ca50d341dd9ab8b29f49";
 var TMDB_BASE_URL = "https://api.themoviedb.org/3";
 var HEADERS = {
@@ -115,58 +115,80 @@ function fixUrl(url, domain) {
     return domain + url;
   return `${domain}/${url}`;
 }
+// SID gateway bypass (unblockedgames / thenaukriadda / similar). Two known layouts:
+//  old: form#landing (_wp_http) -> form#landing (_wp_http2) -> script "?go=<k>" + cookie k=_wp_http2 -> meta refresh
+//  new (2026-12): form#lp-land (_lp_http) -> form#lp-s1-form (_lp_http2/_lp_token/_lp_chain/_lp_hop_index)
+//       -> page with sc("lp-<id>", "<value>") cookie + "?lp_go=lp-<id>" -> location.replace(<driveseed url>)
+// The countdown timers on these pages are client-side only.
 function bypassHrefli(url) {
   return __async(this, null, function* () {
-    const host = getBaseUrl(url);
+    const cookies = {};
+    const cookieHeader = () => Object.keys(cookies).map((k) => `${k}=${cookies[k]}`).join("; ");
+    const keepCookies = (res) => {
+      const raw = res && res.headers && res.headers.get && res.headers.get("set-cookie");
+      if (!raw) return;
+      String(raw).split(/,(?=\s*[^;,=\s]+=)/).forEach((part) => {
+        const kv = part.split(";")[0];
+        const i = kv.indexOf("=");
+        if (i > 0) cookies[kv.slice(0, i).trim()] = kv.slice(i + 1).trim();
+      });
+    };
+    const request = (target, opts = {}) => __async(this, null, function* () {
+      const headers = __spreadValues(__spreadValues({}, HEADERS), opts.headers || {});
+      const jar = cookieHeader();
+      if (jar) headers.Cookie = jar;
+      const res = yield fetch(target, __spreadProps(__spreadValues({}, opts), { headers }));
+      keepCookies(res);
+      return { res, html: yield res.text() };
+    });
     try {
-      const res1 = yield fetch(url, { headers: HEADERS });
-      const html1 = yield res1.text();
-      const $1 = import_cheerio_without_node_native.default.load(html1);
-      const formUrl1 = $1("form#landing").attr("action");
-      const formData1 = {};
-      $1("form#landing input").each((_, el) => {
-        formData1[$1(el).attr("name")] = $1(el).attr("value") || "";
-      });
-      const res2 = yield fetch(formUrl1, {
-        method: "POST",
-        headers: __spreadProps(__spreadValues({}, HEADERS), { "Content-Type": "application/x-www-form-urlencoded" }),
-        body: new URLSearchParams(formData1).toString()
-      });
-      const html2 = yield res2.text();
-      const $2 = import_cheerio_without_node_native.default.load(html2);
-      const formUrl2 = $2("form#landing").attr("action");
-      const formData2 = {};
-      $2("form#landing input").each((_, el) => {
-        formData2[$2(el).attr("name")] = $2(el).attr("value") || "";
-      });
-      const res3 = yield fetch(formUrl2, {
-        method: "POST",
-        headers: __spreadProps(__spreadValues({}, HEADERS), { "Content-Type": "application/x-www-form-urlencoded" }),
-        body: new URLSearchParams(formData2).toString()
-      });
-      const html3 = yield res3.text();
-      const $3 = import_cheerio_without_node_native.default.load(html3);
-      const script = $3("script:contains(?go=)").html() || "";
-      const skTokenMatch = script.match(/\?go=([^"]+)/);
-      if (!skTokenMatch)
-        return null;
-      const skToken = skTokenMatch[1];
-      const wpHttp2 = formData2["_wp_http2"] || "";
-      const res4 = yield fetch(`${host}?go=${skToken}`, {
-        headers: __spreadProps(__spreadValues({}, HEADERS), { "Cookie": `${skToken}=${wpHttp2}` })
-      });
-      const html4 = yield res4.text();
-      const $4 = import_cheerio_without_node_native.default.load(html4);
-      const metaRefresh = $4('meta[http-equiv="refresh"]').attr("content") || "";
-      const driveUrlMatch = metaRefresh.match(/url=(.+)/);
-      if (!driveUrlMatch)
-        return null;
-      const driveUrl = driveUrlMatch[1];
+      let current = url;
+      let { html } = yield request(current);
+      let lastForm = {};
+      let driveUrl = "";
+      for (let hop = 0; hop < 8 && !driveUrl; hop++) {
+        const $ = import_cheerio_without_node_native.default.load(html);
+        const form = $("form#landing, form[id^='lp-']").filter((_, el) => /post/i.test($(el).attr("method") || "")).first();
+        if (form.length && form.find("input[type='hidden']").length) {
+          const data = {};
+          form.find("input").each((_, el) => {
+            const name = $(el).attr("name");
+            if (name) data[name] = $(el).attr("value") || "";
+          });
+          lastForm = data;
+          const action = new URL(form.attr("action") || current, current).toString();
+          ({ html } = yield request(action, {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded", Referer: current },
+            body: new URLSearchParams(data).toString()
+          }));
+          current = action;
+          continue;
+        }
+        const lpGo = html.match(/[?&]lp_go=([A-Za-z0-9_-]+)/);
+        if (lpGo) {
+          const sc = html.match(/sc\("([^"]+)","([^"]+)"/);
+          if (sc) cookies[sc[1]] = sc[2].replace(/\\\//g, "/");
+          const goPage = yield request(new URL("/?lp_go=" + lpGo[1], current).toString(), { headers: { Referer: current } });
+          const target = goPage.html.match(/location\.replace\("([^"]+)"\)/) || goPage.html.match(/http-equiv="refresh"[^>]*url=([^"'>\s]+)/i);
+          driveUrl = target ? target[1].replace(/\\\//g, "/") : "";
+          break;
+        }
+        const go = html.match(/\?go=([^"'&\s]+)/);
+        if (go) {
+          cookies[go[1]] = lastForm["_wp_http2"] || "";
+          const goPage = yield request(`${getBaseUrl(current)}?go=${go[1]}`, { headers: { Referer: current } });
+          const target = goPage.html.match(/http-equiv="refresh"[^>]*url=([^"'>\s]+)/i) || goPage.html.match(/location\.replace\("([^"]+)"\)/);
+          driveUrl = target ? target[1].replace(/\\\//g, "/") : "";
+          break;
+        }
+        break;
+      }
+      if (!driveUrl) return null;
       const res5 = yield fetch(driveUrl, { headers: HEADERS });
       const html5 = yield res5.text();
       const pathMatch = html5.match(/replace\("([^"]+)"\)/);
-      if (!pathMatch || pathMatch[1] === "/404")
-        return null;
+      if (!pathMatch || pathMatch[1] === "/404") return null;
       return fixUrl(pathMatch[1], getBaseUrl(driveUrl));
     } catch (e) {
       return null;
@@ -251,26 +273,63 @@ function extractDriveseedPage(url) {
       const size = $("li:nth-child(3)").text().replace("Size : ", "").trim();
       const quality = getIndexQuality(qualityText);
       const elements = $("div.text-center > a").get();
-      for (const el of elements) {
+      const absolute = (href) => { try { return new URL(href, pageUrl).toString(); } catch (e) { return ""; } };
+      const fromUrlParam = (value) => {
+        const raw = String(value || "").split(/[?&]url=/)[1];
+        if (!raw) return "";
+        let decoded = raw;
+        try { decoded = decodeURIComponent(raw); } catch (e) {}
+        return /^https?:\/\//i.test(decoded) ? decoded : "";
+      };
+      const found = yield Promise.all(elements.map((el) => __async(this, null, function* () {
         const text = $(el).text().toLowerCase();
-        const href = $(el).attr("href");
-        if (!href)
-          continue;
-        if (text.includes("instant download")) {
-          const instantRes = yield fetch(href, { headers: HEADERS, redirect: "follow" });
-          if (instantRes.url && instantRes.url.includes("url=")) {
-            streams.push({ name: "Driveseed Instant", url: instantRes.url.split("url=")[1], quality, size });
+        const href = absolute($(el).attr("href"));
+        if (!href) return null;
+        try {
+          if (text.includes("instant download")) {
+            // The instant link either serves the file itself (worker URL "...::hash"), or
+            // redirects to video-seed (?url=<googleusercontent>, signed copy via its API).
+            const instantRes = yield fetch(href, { headers: __spreadProps(__spreadValues({}, HEADERS), { Range: "bytes=0-1" }), redirect: "follow", timeoutMs: 8000 });
+            const finalUrl = String((instantRes && instantRes.url) || href);
+            const candidates = [];
+            if (/video-seed/i.test(finalUrl)) {
+              const signed = yield extractVideoSeed(finalUrl);
+              if (signed) candidates.push(signed);
+              const raw = fromUrlParam(finalUrl);
+              if (raw) candidates.push(raw);
+            } else {
+              const ct = String((instantRes && instantRes.headers && instantRes.headers.get && instantRes.headers.get("content-type")) || "");
+              if (!/text\/html/i.test(ct)) candidates.push(finalUrl);
+            }
+            return candidates.map((u) => ({ name: "Driveseed Instant", url: u, quality, size }));
           }
-        } else if (text.includes("resume cloud")) {
-          const cloudRes = yield fetch(baseDomain + href, { headers: HEADERS });
-          const cloudHtml = yield cloudRes.text();
-          const link = import_cheerio_without_node_native.default.load(cloudHtml)("a.btn-success").first().attr("href");
-          if (link)
-            streams.push({ name: "Driveseed Cloud", url: link, quality, size });
-        } else if (text.includes("cloud download")) {
-          streams.push({ name: "Driveseed Cloud", url: href, quality, size });
+          if (text.includes("resume cloud")) {
+            const cloudRes = yield fetch(href, { headers: HEADERS });
+            const cloudHtml = yield cloudRes.text();
+            const link = absolute(import_cheerio_without_node_native.default.load(cloudHtml)("a.btn-success").first().attr("href") || "");
+            return link ? { name: "Driveseed Cloud", url: link, quality, size } : null;
+          }
+          if (text.includes("cloud download")) {
+            return { name: "Driveseed Cloud", url: href, quality, size };
+          }
+        } catch (e) {}
+        return null;
+      })));
+      // Keep only links that answer like a file (not an error/HTML page).
+      const checked = yield Promise.all([].concat(...found.filter(Boolean)).map((stream) => __async(this, null, function* () {
+        try {
+          const res = yield Promise.race([
+            fetch(stream.url, { headers: { "User-Agent": HEADERS["User-Agent"], Range: "bytes=0-1" }, timeoutMs: 6000 }),
+            new Promise((resolve) => setTimeout(() => resolve(null), 6500))
+          ]);
+          if (!res || !res.status) return stream;
+          const type = String((res.headers && res.headers.get && res.headers.get("content-type")) || "");
+          return res.status < 400 && !/text\/html/i.test(type) ? stream : null;
+        } catch (e) {
+          return stream;
         }
-      }
+      })));
+      checked.filter(Boolean).forEach((stream) => streams.push(stream));
     } catch (e) {
     }
     return streams;
@@ -351,43 +410,45 @@ function getStreams(tmdbId, mediaType, seasonNum = 1, episodeNum = 1) {
           allStreams.push({ url, quality: "Unknown" });
         });
       }
-      const finalResults = [];
-      for (const item of allStreams) {
-        let finalLink = item.url;
-        if (finalLink.includes("unblockedgames")) {
-          finalLink = yield bypassHrefli(finalLink);
-        }
-        if (finalLink) {
+      // Resolve every link in parallel. The SID gateway moved off "unblockedgames"
+      // (now e.g. thenaukriadda.in/?sid=...), so bypass any ?sid= link, and never list
+      // an unresolved gateway/landing page as a stream.
+      const resolved = yield Promise.all(allStreams.map((item) => __async(this, null, function* () {
+        try {
+          let finalLink = item.url;
+          if (/unblockedgames|[?&]sid=/i.test(finalLink)) {
+            finalLink = yield bypassHrefli(finalLink);
+          }
+          if (!finalLink) return [];
           if (finalLink.includes("driveseed") || finalLink.includes("driveleech")) {
             const streams = yield extractDriveseedPage(finalLink);
-            finalResults.push(...streams.map((s) => __spreadProps(__spreadValues({}, s), {
+            return streams.map((s) => __spreadProps(__spreadValues({}, s), {
               name: "UHDMovies [Driveseed]",
               title: `UHDMovies - ${s.quality} ${s.size ? `[${s.size}]` : ""}`,
               quality: s.quality || item.quality,
               provider: "uhdmovies"
-            })));
-          } else if (finalLink.includes("video-seed")) {
+            }));
+          }
+          if (finalLink.includes("video-seed")) {
             const streamUrl = yield extractVideoSeed(finalLink);
-            if (streamUrl) {
-              finalResults.push({
-                name: "UHDMovies [VideoSeed]",
-                title: `UHDMovies - ${item.quality}`,
-                url: streamUrl,
-                quality: item.quality,
-                provider: "uhdmovies"
-              });
-            }
-          } else {
-            finalResults.push({
-              name: "UHDMovies",
+            return streamUrl ? [{
+              name: "UHDMovies [VideoSeed]",
               title: `UHDMovies - ${item.quality}`,
-              url: finalLink,
+              url: streamUrl,
               quality: item.quality,
               provider: "uhdmovies"
-            });
+            }] : [];
           }
+          if (/\.(mkv|mp4|m3u8)(\?|$)/i.test(finalLink)) {
+            return [{ name: "UHDMovies", title: `UHDMovies - ${item.quality}`, url: finalLink, quality: item.quality, provider: "uhdmovies" }];
+          }
+          console.log("[UHDMovies] Unresolved link skipped: " + String(finalLink).slice(0, 80));
+          return [];
+        } catch (e) {
+          return [];
         }
-      }
+      })));
+      const finalResults = [].concat(...resolved);
       return finalResults;
     } catch (e) {
       console.error("[UHDMovies] Error:", e.message);
