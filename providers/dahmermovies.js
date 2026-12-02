@@ -246,7 +246,8 @@ if (typeof module !== "undefined") {
 // Every stream gets a real quality: HLS streams without one are read from the master playlist's
 // highest RESOLUTION (width counts too: 1920x800 is 1080p), files from their name. A server that
 // (same name and language) keeps its 480p/360p copies after its better ones; the list is sorted best quality first.
-// At most 3 master playlists are read per request (extra requests slow everything down under load).
+// At most 3 master playlists are read per request, and none when the provider answered within 2.5 s
+// (a fast first answer matters more than a label; those streams stay "Auto").
 (function () {
   var RANK = { "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1 };
   function fromSize(w, h) {
@@ -305,7 +306,7 @@ if (typeof module !== "undefined") {
       var q = norm(st.quality);
       if (!q) q = fromText(st.name) || fromText(st.title) || fromText(st.url);
       if (q) { st.quality = q; return; }
-      if (isHls(st) && probes < 3) {
+      if (isHls(st) && probes < 3 && spent > 2500) {
         probes++;
         jobs.push(readMaster(st, budget).then(function (label) { st.quality = label || "Auto"; }));
       } else {

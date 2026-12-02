@@ -75,7 +75,8 @@ var _0x2a35f6=_0x2bf8;(function(_0x29e659,_0x2ab58e){var _0x357f73={_0x3ee5b3:0x
 // Every stream gets a real quality: HLS streams without one are read from the master playlist's
 // highest RESOLUTION (width counts too: 1920x800 is 1080p), files from their name. A server that
 // (same name and language) keeps its 480p/360p copies after its better ones; the list is sorted best quality first.
-// At most 3 master playlists are read per request (extra requests slow everything down under load).
+// At most 3 master playlists are read per request, and none when the provider answered within 2.5 s
+// (a fast first answer matters more than a label; those streams stay "Auto").
 (function () {
   var RANK = { "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1 };
   function fromSize(w, h) {
@@ -134,7 +135,7 @@ var _0x2a35f6=_0x2bf8;(function(_0x29e659,_0x2ab58e){var _0x357f73={_0x3ee5b3:0x
       var q = norm(st.quality);
       if (!q) q = fromText(st.name) || fromText(st.title) || fromText(st.url);
       if (q) { st.quality = q; return; }
-      if (isHls(st) && probes < 3) {
+      if (isHls(st) && probes < 3 && spent > 2500) {
         probes++;
         jobs.push(readMaster(st, budget).then(function (label) { st.quality = label || "Auto"; }));
       } else {
@@ -213,48 +214,6 @@ var _0x2a35f6=_0x2bf8;(function(_0x29e659,_0x2ab58e){var _0x357f73={_0x3ee5b3:0x
   if (g && typeof g.getStreams === "function") g.getStreams = wrap(g.getStreams);
 })();
 
-// --- Morrow: muxed variant (2026-12) ---
-// This CDN's master playlist lists separate audio renditions whose ".aac" segments are really
-// MPEG-TS; strict players (ffmpeg's extension check, older Morrow desktop builds) refuse them.
-// Its video variant already carries every audio track muxed in, so list that playlist instead
-// and pass the master's WebVTT subtitle renditions on as subtitles.
-(function () {
-  if (typeof module === "undefined" || !module.exports || typeof module.exports.getStreams !== "function") return;
-  var inner = module.exports.getStreams;
-  function attr(line, name) { var m = line.match(new RegExp(name + '="([^"]*)"')); return m ? m[1] : ""; }
-  async function rewrite(stream) {
-    if (!stream || !/\.m3u8(\?|$)/i.test(String(stream.url || ""))) return stream;
-    try {
-      var res = await fetch(stream.url, { headers: stream.headers || {}, timeoutMs: 2500 });
-      if (!res.ok) return stream;
-      var base = res.url || stream.url, text = String(await res.text());
-      if (!/#EXT-X-MEDIA:TYPE=AUDIO[^\n]*URI=/.test(text)) return stream;
-      var lines = text.split(/\r?\n/), best = null, subs = [];
-      for (var i = 0; i < lines.length; i++) {
-        var l = lines[i].trim();
-        if (/^#EXT-X-MEDIA:TYPE=SUBTITLES/.test(l) && attr(l, "URI")) {
-          subs.push({ url: new URL(attr(l, "URI"), base).toString(), language: attr(l, "LANGUAGE") || "und", name: attr(l, "NAME") || attr(l, "LANGUAGE") || "Subtitle" });
-        } else if (/^#EXT-X-STREAM-INF/.test(l)) {
-          var bw = Number((l.match(/BANDWIDTH=(\d+)/) || [])[1]) || 0;
-          for (var j = i + 1; j < lines.length; j++) {
-            var u = lines[j].trim();
-            if (u && u.charAt(0) !== "#") { if (!best || bw > best.bw) best = { bw: bw, url: new URL(u, base).toString() }; break; }
-          }
-        }
-      }
-      if (!best) return stream;
-      stream.url = best.url;
-      if (subs.length) stream.subtitles = (Array.isArray(stream.subtitles) ? stream.subtitles : []).concat(subs);
-    } catch (e) {}
-    return stream;
-  }
-  module.exports.getStreams = async function () {
-    var list = await inner.apply(this, arguments);
-    if (!Array.isArray(list) || !list.length) return Array.isArray(list) ? list : [];
-    return Promise.all(list.map(rewrite));
-  };
-})();
-// --- end muxed variant ---
 
 // --- Morrow: play check (shared snippet, keep identical across providers) ---
 // Runs last on every stream list:
@@ -262,21 +221,23 @@ var _0x2a35f6=_0x2bf8;(function(_0x29e659,_0x2ab58e){var _0x357f73={_0x3ee5b3:0x
 //    player does, with its own headers: HLS = playlist -> first variant -> first segment; files =
 //    128 KB read 1 MB into the file. Dropped: HTTP errors, unreachable hosts, HTML/JSON error
 //    pages, image-wrapped segments, ZIP archives, Drive mirrors over quota. Hosts reading under
-//    0.2 MB/s stay, listed last. Checks run in parallel, 2-2.5 s at most; a link still being
-//    checked then is kept after the checked ones (a Worker file mirror only if nothing checked out).
+//    0.2 MB/s stay, listed last. Checks run in parallel and never hold the answer more than
+//    1.5 s: a link still being checked then is kept as "unknown", after the checked ones (a
+//    Worker file mirror only if nothing checked out).
 // 2. Status for the app: behaviorHints.morrowCheck = "ok" (media bytes read), "responds" (the URL
 //    answered, media not confirmed) or "unknown" (not checked); behaviorHints.seekable = false
 //    when the host ignores byte ranges.
 // 3. Clean names (no check emoji / "Working" / "Unverified" text, no zero-width sort tags) and a
 //    clear Hindi label: "(Hindi) " in front and language "hi" for every stream with Hindi audio
-//    (name/title/language, or a Hindi AUDIO rendition in the HLS master when it was read).
+//    (name/title/language, or a Hindi AUDIO rendition in the HLS master when it was read), and
+//    for DUAL/MULTI-audio files of a Hindi-original title (TMDB original_language "hi").
 var MORROW_NET_CHECK = false; // per provider: network play check on (true) or status/labels only (false)
 (function () {
   if (typeof module === "undefined" || !module.exports || typeof module.exports.getStreams !== "function") return;
   var NET = typeof MORROW_NET_CHECK !== "undefined" && MORROW_NET_CHECK === true;
   var HINDI_RE = /\bhindi\b|\bhin\b|\[\s*hi\s*\]|\(\s*hi\s*\)|हिन्दी|हिंदी/i;
   var NO_RANGE_RE = /^https:\/\/video-downloads\.googleusercontent\.com\//i;
-  var CHECK_MS = 2500, TOTAL_MS = 6000, SLOW_BPS = 200000, SAMPLE = 131072;
+  var CHECK_MS = 1500, SLOW_BPS = 200000, SAMPLE = 131072;
   var inner = module.exports.getStreams;
   function hdrs(stream, extra) {
     var h = {}, src = (stream && stream.headers) || {};
@@ -404,12 +365,39 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
     }
     return s;
   }
+  // Hindi-original titles: their DUAL/MULTI-audio files carry Hindi even when the name doesn't say it.
+  var ORIG_LANG = {};
+  function originalLanguage(args) {
+    var id = String(args[0] || "").replace(/^tmdb:/, ""), kind = args[1] === "movie" ? "movie" : "tv";
+    if (!/^\d+$/.test(id) || !(args[1] === "movie" || args[1] === "tv" || args[1] === "series")) return Promise.resolve("");
+    var key = kind + ":" + id;
+    if (!ORIG_LANG[key]) {
+      var apiKey = (typeof globalThis !== "undefined" && typeof globalThis.TMDB_API_KEY === "string" && globalThis.TMDB_API_KEY) || "439c478a771f35c05022f9feabcca01c";
+      var timer;
+      ORIG_LANG[key] = Promise.race([
+        Promise.resolve(fetch("https://api.themoviedb.org/3/" + kind + "/" + id + "?api_key=" + apiKey, { timeoutMs: 2500 }))
+          .then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) { return (j && j.original_language) || ""; }).catch(function () { return ""; }),
+        new Promise(function (resolve) { timer = setTimeout(function () { resolve(""); }, 2500); })
+      ]).then(function (v) { clearTimeout(timer); if (!v) delete ORIG_LANG[key]; return v; });
+    }
+    return ORIG_LANG[key];
+  }
+  async function tagHindiOriginal(list, args) {
+    var dual = list.filter(function (s) {
+      return s && typeof s === "object" && s.language !== "hi" &&
+        /\bdual\b|\bmulti\b|dual[-_. ]?audio|multi[-_. ]?audio/i.test(String(s.name || "") + " " + String(s.title || "") + " " + String(s.url || ""));
+    });
+    if (!dual.length) return list;
+    if ((await originalLanguage(args)) !== "hi") return list;
+    dual.forEach(function (s) { s.language = "hi"; if (!/^\(Hindi\)/.test(String(s.name || ""))) s.name = ("(Hindi) " + String(s.name || "")).trim(); });
+    return list;
+  }
   module.exports.getStreams = async function () {
-    var started = Date.now();
+    var args = Array.prototype.slice.call(arguments);
     var list = await inner.apply(this, arguments);
     if (!Array.isArray(list) || !list.length) return Array.isArray(list) ? list : [];
-    if (!NET) return list.map(function (s) { return s && typeof s === "object" ? finish(s, null) : s; });
-    var ms = Math.max(2000, Math.min(CHECK_MS, TOTAL_MS - (Date.now() - started)));
+    if (!NET) return tagHindiOriginal(list.map(function (s) { return s && typeof s === "object" ? finish(s, null) : s; }), args);
+    var ms = CHECK_MS;
     var verdicts = await Promise.all(list.map(function (s) {
       if (!s || !s.url || s.noPlayCheck) return Promise.resolve({ state: "skip" });
       var timer;
@@ -422,8 +410,8 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
     list.forEach(function (s, i) {
       var v = verdicts[i];
       if (!s || v.state === "dead") return;
-      // Unchecked Drive-backed Worker mirrors are mostly over quota: keep them only if nothing checked out.
-      if (v.state === "unknown" && anyOk && /^https?:\/\/[^\/?#]+\.workers\.dev\//i.test(String(s.url)) && !/m3u8|hls/i.test(String(s.type || "") + s.url)) return;
+      // Unchecked Drive-index Worker mirrors ("/<hash>::<hash>/") are mostly over quota: keep them only if nothing checked out.
+      if (v.state === "unknown" && anyOk && /^https?:\/\/[^\/?#]+\.workers\.dev\/[0-9a-f]{20,}::/i.test(String(s.url))) return;
       if (s.noPlayCheck) delete s.noPlayCheck;
       var slow = v.state === "ok" && v.bps > 0 && v.bps < SLOW_BPS;
       finish(s, v);
@@ -434,7 +422,7 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
       out.push({ s: s, rank: v.state === "ok" ? (slow ? 2 : 0) : v.state === "unknown" ? 1 : 0.5, i: i });
     });
     out.sort(function (a, b) { return (a.rank - b.rank) || (a.i - b.i); });
-    return out.map(function (o) { return o.s; });
+    return tagHindiOriginal(out.map(function (o) { return o.s; }), args);
   };
 })();
 // --- end play check ---
