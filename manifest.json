@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.13.2",
+  "version": "1.14.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -914,6 +914,83 @@
       ],
       "contentLanguage": [
         "de"
+      ]
+    },
+    {
+      "id": "gokuhd",
+      "name": "GokuHD",
+      "description": "Hindi-dubbed anime series and movies via Google-Direct links",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "anime",
+        "tv",
+        "movie"
+      ],
+      "filename": "providers/gokuhd.js",
+      "enabled": true,
+      "formats": [
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "downloadhub",
+      "name": "DownloadHub",
+      "description": "Hindi and Hollywood dual-audio movies and web series (HLS via dhubstream)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/downloadhub.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "hi"
+      ]
+    },
+    {
+      "id": "jadoocinema",
+      "name": "JadooCinema",
+      "description": "Bengali and Hindi dubbed movies, 1-click Google-Direct downloads",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/jadoocinema.js",
+      "enabled": true,
+      "formats": [
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "bn"
+      ]
+    },
+    {
+      "id": "bollyzone",
+      "name": "BollyZone",
+      "description": "Indian TV serials and daily dramas (HLS via tvlogy)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "tv"
+      ],
+      "filename": "providers/bollyzone.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "hi"
       ]
     }
   ]
