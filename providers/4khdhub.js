@@ -153,23 +153,64 @@ function fetchWithTimeout(url, options, timeoutMs) {
   });
   return Promise.race([fetch(url, Object.assign({ timeoutMs: ms }, options || {})), timeout]).finally(() => clearTimeout(timer));
 }
-function fetchText(url, referer = BASE_URL) {
-  return __async(this, null, function* () {
-    let lastError = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = yield fetchWithTimeout(url, {
-          headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer + "/" })
-        });
-        if (res.ok) return res.text();
-        lastError = new Error("HTTP " + res.status + ": " + url);
-        if (res.status && res.status !== 429 && res.status < 500) break;
-      } catch (e) {
-        lastError = e;
+// Hedged page fetch: under load, TCP connects to these hosts intermittently hang
+// (seen: one attempt never connects, the next connects in 0.2 s). If an attempt has
+// not answered within HEDGE_DELAYS[i], start another connection in parallel and take
+// the first good answer. Definite HTTP refusals (4xx other than 429) stop early.
+var HEDGE_DELAYS = [0, 2500, 6000];
+var PROVIDER_START = Date.now();
+var CHECK_DEADLINE_MS = 20000; // the app gives a provider 30 s; leave room to return
+// Start make() now and again after each delay until one answers with an HTTP status.
+function hedged(make, delays) {
+  return new Promise((resolve) => {
+    let pending = delays.length;
+    let settled = false;
+    const timers = [];
+    const finish = (res) => {
+      pending--;
+      if (settled) return;
+      if ((res && res.status) || pending === 0) {
+        settled = true;
+        timers.forEach((t) => clearTimeout(t));
+        resolve(res || null);
       }
-      yield new Promise((resolve) => setTimeout(resolve, 400));
-    }
-    throw lastError || new Error("request failed: " + url);
+    };
+    delays.forEach((d) => timers.push(setTimeout(() => {
+      if (settled) { pending--; return; }
+      make().then(finish, () => finish(null));
+    }, d)));
+  });
+}
+function fetchText(url, referer = BASE_URL) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let finished = 0;
+    let lastError = null;
+    const timers = [];
+    const done = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      timers.forEach((t) => clearTimeout(t));
+      fn(value);
+    };
+    const attempt = () => {
+      if (settled) return;
+      fetchWithTimeout(url, {
+        headers: __spreadProps(__spreadValues({}, HEADERS), { Referer: referer + "/" })
+      }).then((res) => {
+        if (res && res.ok) {
+          return res.text().then((text) => done(resolve, text));
+        }
+        lastError = new Error("HTTP " + (res && res.status) + ": " + url);
+        if (res && res.status && res.status !== 429 && res.status < 500) done(reject, lastError);
+      }, (e) => {
+        lastError = e;
+      }).then(() => {
+        finished++;
+        if (finished === HEDGE_DELAYS.length) done(reject, lastError || new Error("request failed: " + url));
+      });
+    };
+    HEDGE_DELAYS.forEach((delay) => timers.push(setTimeout(attempt, delay)));
   });
 }
 function absoluteUrl(_0xd4ed16, _0x5995bd = BASE_URL) {
@@ -442,7 +483,8 @@ function resolveTenGbps(url) {
     try {
       let current = url;
       for (let hop = 0; hop < 4; hop++) {
-        const res = yield fetchWithTimeout(current, { redirect: "manual", headers: { "User-Agent": USER_AGENT, Referer: "https://hubcloud.mov/" } }, CHECK_TIMEOUT_MS);
+        const hopUrl = current;
+        const res = yield hedged(() => fetchWithTimeout(hopUrl, { redirect: "manual", headers: { "User-Agent": USER_AGENT, Referer: "https://hubcloud.mov/" } }, CHECK_TIMEOUT_MS), [0, 2500]);
         const location = res && res.headers && res.headers.get && res.headers.get("location");
         if (!location) break;
         current = new URL(location, current).toString();
@@ -480,7 +522,10 @@ function checkLink(url, headers) {
       return !/text\/|json|html/.test(ct);
     };
     try {
-      const head = yield fetchWithTimeout(url, { method: "HEAD", headers }, CHECK_TIMEOUT_MS);
+      // Past the overall deadline, report "unknown" instead of waiting (kept, marked unverified).
+      if (Date.now() - PROVIDER_START > CHECK_DEADLINE_MS) return "unknown";
+      // Hedge the HEAD: a second connection after 2.5 s if the first hangs.
+      const head = yield hedged(() => fetchWithTimeout(url, { method: "HEAD", headers }, CHECK_TIMEOUT_MS), [0, 2500]);
       if (looksLikeVideo(head)) return "ok";
       // A stalled host (status 0 = timeout) or a definite refusal is final, so we never wait twice;
       // only an odd HEAD answer (405, 200 text, ...) is retried with a 2-byte ranged GET.
@@ -692,6 +737,7 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
       return [];
     }
     try {
+      PROVIDER_START = Date.now();
       const _0x7a8d6e = resolveSettings(_0x30b283);
       console.log("[" + PROVIDER_NAME + "] Request: tmdbId=" + _0x4254aa + " type=" + _0xc04dac + " S=" + _0x5fa589 + " E=" + _0x4eb021 + " mode=" + _0x7a8d6e.sortBy);
       const _0x39a46f = yield getMetadata(_0x4254aa, _0xc04dac);
