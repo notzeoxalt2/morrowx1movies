@@ -4,7 +4,7 @@ function _0x557d(){const _0x462fb5=['y2HHCKnVzgvbDa','yxbWBgLJyxrPB24VEc1TCgvNvv
 
 
 // Current site origin and strict Morrow playback validation.
-SITE_URL = 'https://www.1shows.bz';
+SITE_URL = 'https://www.1waves.gd'; // 1shows.bz now 301s here; api.viduki.net only accepts this Origin (other origins get a CF challenge)
 TMDB_API_KEY = _morrowOneShowsConfiguredKey;
 API_HEADERS = { Accept: 'application/json', Origin: SITE_URL, Referer: SITE_URL + '/', 'User-Agent': USER_AGENT };
 PAGE_HEADERS = { Accept: 'text/html', Referer: SITE_URL + '/', 'User-Agent': USER_AGENT };
