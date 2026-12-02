@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.25",
+  "version": "1.8.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -658,6 +658,47 @@
       "version": "1.0.2",
       "description": "Actual CinemaBZ public servers; exact TMDB movie/season/episode queries. Selected Reacher S1E1/S2E1 and Fight Club decoded through Morrow.",
       "logo": "https://cinema.army/favicon.ico"
+    },
+    {
+      "id": "streamingunity",
+      "name": "StreamingUnity",
+      "description": "StreamingUnity / VixCloud HLS with Italian + original audio and subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/streamingunity.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "it",
+        "en"
+      ]
+    },
+    {
+      "id": "yupflix",
+      "name": "Yupflix",
+      "description": "Yupflix direct files (VegaMovies + Bollywood library via FSL/10Gbps/G-Direct/Pixeldrain)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/yupflix.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en"
+      ]
     }
   ]
 }
