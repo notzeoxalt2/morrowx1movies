@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1152,6 +1152,69 @@
       "contentLanguage": [
         "en",
         "hi"
+      ]
+    },
+    {
+      "id": "zxcstream",
+      "name": "ZXCStream",
+      "description": "1embed.lol ZXC player (freekz.to): EXPO, NEON, AZURE 4K, MUXE, MOB and SPIDER servers via the site's signed source API; real 2160p on AZURE 4K/MOB, multi-audio (Hindi when present), 10-30 subtitle languages; every playlist checked",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/zxcstream.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "und"
+      ]
+    },
+    {
+      "id": "punkflix",
+      "name": "Punkflix",
+      "description": "punkflix.net (\"Jennifer 4K\" source of the Cinezo/VidQueen player family used by cinezo.st, arrowtv, 111flix, sweetfox): HLS plus original MKV, 2160p for many movies, Hindi + English audio tracks, VTT subtitles; links checked",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/punkflix.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mkv"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "id": "moonflix",
+      "name": "Moonflix",
+      "description": "moonflix.website primary \"Orion\" API (vidb onrender, filmu.in streams on rousav.tech): 1080p HLS with multi-audio (often Hindi) and in-stream subtitles; playlist checked",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/moonflix.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "und"
       ]
     }
   ]
