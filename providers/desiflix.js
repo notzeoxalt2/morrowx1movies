@@ -1,4 +1,307 @@
-var _0x4d7322=_0x5931;(function(_0x274395,_0x42d5c2){var _0x5a6e0b={_0x535452:0x236,_0x3f0ba1:0x204,_0x449d58:0x23f,_0x246868:0x201,_0x58f74c:0x1ed},_0x1fad9e=_0x5931,_0x45ac1a=_0x274395();while(!![]){try{var _0x159651=-parseInt(_0x1fad9e(0x1ee))/0x1*(parseInt(_0x1fad9e(0x200))/0x2)+parseInt(_0x1fad9e(_0x5a6e0b._0x535452))/0x3+-parseInt(_0x1fad9e(_0x5a6e0b._0x3f0ba1))/0x4*(parseInt(_0x1fad9e(0x207))/0x5)+parseInt(_0x1fad9e(0x228))/0x6+parseInt(_0x1fad9e(0x21d))/0x7*(-parseInt(_0x1fad9e(_0x5a6e0b._0x449d58))/0x8)+-parseInt(_0x1fad9e(_0x5a6e0b._0x246868))/0x9+parseInt(_0x1fad9e(_0x5a6e0b._0x58f74c))/0xa*(parseInt(_0x1fad9e(0x21b))/0xb);if(_0x159651===_0x42d5c2)break;else _0x45ac1a['push'](_0x45ac1a['shift']());}catch(_0x21869f){_0x45ac1a['push'](_0x45ac1a['shift']());}}}(_0x27f4,0x21116));var __async=(_0x17326d,_0x3bf1f8,_0x9587a8)=>{return new Promise((_0x370d04,_0x1b7722)=>{var _0x10c202=_0x5931,_0x4088dc=_0x43429a=>{try{_0x259de0(_0x9587a8['next'](_0x43429a));}catch(_0x54d9d2){_0x1b7722(_0x54d9d2);}},_0x157564=_0x54cc36=>{var _0x34a148=_0x5931;try{_0x259de0(_0x9587a8[_0x34a148(0x239)](_0x54cc36));}catch(_0x41b979){_0x1b7722(_0x41b979);}},_0x259de0=_0x1f9f9b=>_0x1f9f9b[_0x10c202(0x234)]?_0x370d04(_0x1f9f9b[_0x10c202(0x235)]):Promise[_0x10c202(0x230)](_0x1f9f9b['value'])['then'](_0x4088dc,_0x157564);_0x259de0((_0x9587a8=_0x9587a8[_0x10c202(0x208)](_0x17326d,_0x3bf1f8))['next']());});},PROVIDER_NAME=_0x4d7322(0x1e8),DESIFLIX_BASE='https://manifest.desitvhub.eu.org',TMDB_API_KEY='439c478a771f35c05022f9feabcca01c',FETCH_TIMEOUT=0x2ee0,USER_AGENT=_0x4d7322(0x222);function log(_0x59bee8){console['log']('['+PROVIDER_NAME+']\x20'+_0x59bee8);}function err(_0x5738fe){var _0x222701={_0x243566:0x23d},_0x4244da=_0x4d7322;console[_0x4244da(_0x222701._0x243566)]('['+PROVIDER_NAME+']\x20'+_0x5738fe);}function _0x5931(_0x231e7e,_0x4320d7){_0x231e7e=_0x231e7e-0x1e5;var _0x27f487=_0x27f4();var _0x5931a0=_0x27f487[_0x231e7e];if(_0x5931['ivjWSM']===undefined){var _0x285f6b=function(_0x39a065){var _0x7b51e2='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';var _0x17326d='',_0x3bf1f8='';for(var _0x9587a8=0x0,_0x370d04,_0x1b7722,_0x4088dc=0x0;_0x1b7722=_0x39a065['charAt'](_0x4088dc++);~_0x1b7722&&(_0x370d04=_0x9587a8%0x4?_0x370d04*0x40+_0x1b7722:_0x1b7722,_0x9587a8++%0x4)?_0x17326d+=String['fromCharCode'](0xff&_0x370d04>>(-0x2*_0x9587a8&0x6)):0x0){_0x1b7722=_0x7b51e2['indexOf'](_0x1b7722);}for(var _0x157564=0x0,_0x259de0=_0x17326d['length'];_0x157564<_0x259de0;_0x157564++){_0x3bf1f8+='%'+('00'+_0x17326d['charCodeAt'](_0x157564)['toString'](0x10))['slice'](-0x2);}return decodeURIComponent(_0x3bf1f8);};_0x5931['tOfbOo']=_0x285f6b,_0x5931['gSBcIf']={},_0x5931['ivjWSM']=!![];}var _0x2de63d=_0x27f487[0x0],_0x1837e9=_0x231e7e+_0x2de63d,_0x2c12f1=_0x5931['gSBcIf'][_0x1837e9];return!_0x2c12f1?(_0x5931a0=_0x5931['tOfbOo'](_0x5931a0),_0x5931['gSBcIf'][_0x1837e9]=_0x5931a0):_0x5931a0=_0x2c12f1,_0x5931a0;}function raceTimeout(_0x31afe2){var _0x49ec66={_0x331f6b:0x1e6};return new Promise(function(_0x256f83,_0x3b6322){setTimeout(function(){var _0x44c5ad=_0x5931;_0x3b6322(new Error(_0x44c5ad(_0x49ec66._0x331f6b)+_0x31afe2+'ms'));},_0x31afe2);});}function fetchJson(_0x568905){var _0x986e8e={_0x3b2ab1:0x1f4,_0x291655:0x205};return __async(this,null,function*(){var _0x1d0b41=_0x5931;try{var _0x4f618d=fetch(_0x568905,{'headers':{'User-Agent':USER_AGENT,'Accept':_0x1d0b41(0x215)}}),_0x3a7a18=yield Promise['race']([_0x4f618d,raceTimeout(FETCH_TIMEOUT)]);if(_0x3a7a18&&_0x3a7a18['ok'])return yield _0x3a7a18[_0x1d0b41(_0x986e8e._0x3b2ab1)]();}catch(_0x365175){err('fetch\x20failed:\x20'+_0x568905+_0x1d0b41(_0x986e8e._0x291655)+(_0x365175['message']||''));}return null;});}function _0x27f4(){var _0x2b69a5=['ihr5Cgu9','mZG5mZzNz0X6t3G','tva0','BwfSyxLHBgfT','vgLTzw91Dca','l3n0CMvHBs9ZzxjPzxmV','rgvZAuzSAxG','D2vICMLW','C3bSAxq','p2fWAv9RzxK9','zxH0zxjUywXvCMW','mJbbCfflr0C','mZC0vw1IywjQ','mJe2mha','ihm9','C29YDa','ihWG8j+sVIa','DxjS','ANnVBG','Agv2yW','uMvXDwvZDdOGDg1KyKLKpq','EwvHCG','nZiWCa','qufd','8j+tPsbxruiTreW','rg9SyNKGvMLZAw9U','ihWG8j+tPIa','lM1Wna','Edi2nq','zgrWiduUmq','mte4r3b5D1ft','mtCYodCYow9NCevwrq','ChvZAa','BMfTzq','ntzXrNvzzLG','ic0+ia','rw5NBgLZAa','nJm3nJvgBe1AsKq','yxbWBhK','DgvSDwD1','mta4ma','ndGWCa','Aw1KyL9Pza','vgvSDwD1','zMLYC3rFywLYx2rHDgu','BgvUz3rO','Dg9mB3DLCKnHC2u','ndGW','mJe2ma','mta4mha','Adi2nq','yxbWBgLJyxrPB24VANnVBG','AgrYAxa','Dhj1zwHK','nY4X','8j+oPsa','t3jPz2LUywW','mZqXmZeZnxHTAwLXBq','lMPZB24','mJu5BKjRteDt','ihWG8j+mIca','CgfKu3rHCNq','8j+sVYbcBhvsyxK','zg9SyNKGDMLZAw9U','tw96AwXSys81lJaGkfDPBMrVD3mGtLqGmtaUmdSGv2LUnJq7ihG2ncKGqxbWBgvxzwjlAxqVntm3lJm2icHlsfrntcWGBgLRzsbhzwnRBYKGq2HYB21LlZeYnc4WlJaUmcbtywzHCMKVntm3lJm2','sevwqYb4mJy0','tM8GC3rYzwfTCYbYzxr1CM5LzcbMCM9TierLC2LgBgL4','AgrY','igu9','8j+nVYa','mZaZnZq0wuXryLPf','zxH0zxjUywXFAwrZ','vhj1zuHe','zgq1lJe','vgfTAwW','Aw1KyKLK','ihWG8j+oPYa','ihnVCNrLzcbZDhjLyw1Z','CMvZB2X2zq','rgvZAuzSAxGGvgL0Bgu','DgL0Bgu','ihWG8j+uIIa','zg9Uzq','DMfSDwu','mteXmdyWzfLHDMT3','DgfTAwW','sevwqYb4mJy1','DgHYB3C','zw5NBgLZAa','C3rYzwfTCW','Aw5KzxHpzG','zxjYB3i'];_0x27f4=function(){return _0x2b69a5;};return _0x27f4();}function getTMDBDetails(_0xecda0e,_0x24c07e){var _0x21122e={_0x1e2887:0x1eb,_0x59edc8:0x231,_0x49ad48:0x20e,_0x27b1c1:0x1ea,_0x556d57:0x229,_0x47c6de:0x20c};return __async(this,null,function*(){var _0x35b860=_0x5931,_0x259e30=_0x24c07e==='tv'||_0x24c07e==='series',_0x482a5c=_0x259e30?'tv':'movie',_0x40b2a9='https://api.themoviedb.org/3/'+_0x482a5c+'/'+_0xecda0e+_0x35b860(_0x21122e._0x1e2887)+TMDB_API_KEY+'&append_to_response=external_ids',_0x12ce82=yield fetchJson(_0x40b2a9);if(!_0x12ce82)return{'title':'DesiFlix\x20Title','year':'','imdbId':null};return{'title':(_0x259e30?_0x12ce82['name']:_0x12ce82[_0x35b860(0x232)])||_0x35b860(_0x21122e._0x59edc8),'year':(_0x259e30?_0x12ce82[_0x35b860(_0x21122e._0x49ad48)]||'':_0x12ce82['release_date']||'')[_0x35b860(_0x21122e._0x27b1c1)]('-')[0x0],'imdbId':_0x12ce82['imdb_id']||_0x12ce82[_0x35b860(_0x21122e._0x556d57)]&&_0x12ce82[_0x35b860(0x229)][_0x35b860(_0x21122e._0x47c6de)]||null};});}function parseLanguage(_0x5efffd){var _0x9cda3f={_0x439681:0x23c,_0x1c2964:0x23a,_0x40cd7d:0x206,_0x409340:0x237,_0x110108:0x23c},_0x265e8b=_0x4d7322;if(_0x5efffd[_0x265e8b(_0x9cda3f._0x439681)]('multi')!==-0x1)return'Multi-Audio';var _0x421a93=_0x5efffd['indexOf'](_0x265e8b(_0x9cda3f._0x1c2964))!==-0x1||_0x5efffd['indexOf']('eng')!==-0x1,_0x2d30d3=_0x5efffd['indexOf']('hindi')!==-0x1||_0x5efffd[_0x265e8b(0x23c)]('hin')!==-0x1;if(_0x421a93&&_0x2d30d3||_0x5efffd[_0x265e8b(_0x9cda3f._0x439681)]('dual')!==-0x1)return'Dual-Audio';if(_0x2d30d3)return'Hindi';if(_0x421a93)return _0x265e8b(_0x9cda3f._0x40cd7d);if(_0x5efffd['indexOf'](_0x265e8b(_0x9cda3f._0x409340))!==-0x1)return _0x265e8b(0x22c);if(_0x5efffd[_0x265e8b(_0x9cda3f._0x110108)](_0x265e8b(0x209))!==-0x1)return _0x265e8b(0x20d);if(_0x5efffd['indexOf'](_0x265e8b(0x1e5))!==-0x1)return'Malayalam';if(_0x5efffd['indexOf']('kannada')!==-0x1)return'Kannada';return _0x265e8b(0x21a);}function buildDropdownMetadata(_0x3da196,_0x32fbf3,_0x103e2a,_0x4c6362,_0xae78a2,_0x229e52){var _0x1614b3={_0x3b03c9:0x231,_0x34bb7b:0x1f7,_0x18b68a:0x203,_0x3f9fbc:0x210,_0x11b24c:0x21f,_0x4f7c0d:0x212,_0x42d51e:0x23c,_0x3265d0:0x233,_0x9260b1:0x1f5,_0x5595df:0x1fe,_0x3fcd32:0x238,_0x5cfc99:0x214,_0x4876fc:0x1fe,_0x284eed:0x1ff,_0x589648:0x22a,_0x10985f:0x219,_0x2ce49b:0x22e,_0x22dac6:0x1fa,_0x59c289:0x23c,_0x5014cc:0x23c,_0x1455c5:0x240,_0x33f56f:0x23c,_0x51cd1f:0x225,_0x349993:0x23c,_0x2db75e:0x221,_0x39eb40:0x1fc},_0x45e741=_0x4d7322,_0x2c722e=_0x3da196['title']||_0x45e741(_0x1614b3._0x3b03c9),_0x146dbe=_0x3da196['year']?'\x20('+_0x3da196[_0x45e741(_0x1614b3._0x34bb7b)]+')':'',_0x5dee21=(_0x229e52[_0x45e741(0x232)]||'')+'\x20'+(_0x229e52[_0x45e741(_0x1614b3._0x18b68a)]||'')+'\x20'+(_0x229e52['url']||''),_0x4bc44d=_0x5dee21[_0x45e741(_0x1614b3._0x3f9fbc)](),_0x59c9bb=_0x45e741(0x227)+_0x2c722e+_0x146dbe;_0x103e2a&&_0x4c6362!=null&&_0xae78a2!=null&&(_0x59c9bb+='\x20|\x20S'+String(_0x4c6362)[_0x45e741(_0x1614b3._0x11b24c)](0x2,'0')+'E'+String(_0xae78a2)[_0x45e741(0x21f)](0x2,'0'));var _0x1abd08='💎';if(_0x32fbf3['indexOf'](_0x45e741(_0x1614b3._0x4f7c0d))!==-0x1||_0x32fbf3[_0x45e741(_0x1614b3._0x42d51e)]('4k')!==-0x1)_0x1abd08='🌟';else{if(_0x32fbf3['indexOf'](_0x45e741(0x20a))!==-0x1)_0x1abd08='🔥';}var _0xa6bb03=parseLanguage(_0x4bc44d),_0x573257=_0x4bc44d['match'](/(\d+(?:\.\d+)?\s*(?:gb|mb))/i),_0x2dac7d=_0x573257?_0x573257[0x1]['toUpperCase']():'Variable\x20Size',_0x430b04=_0x1abd08+'\x20'+_0x32fbf3+_0x45e741(0x1f2)+_0x2dac7d+_0x45e741(_0x1614b3._0x3265d0)+_0xa6bb03,_0x261585='x264';if(_0x4bc44d['indexOf'](_0x45e741(_0x1614b3._0x9260b1))!==-0x1&&(_0x4bc44d['indexOf'](_0x45e741(_0x1614b3._0x5595df))!==-0x1||_0x4bc44d['indexOf'](_0x45e741(0x214))!==-0x1))_0x261585=_0x45e741(_0x1614b3._0x3fcd32);else{if(_0x4bc44d['indexOf'](_0x45e741(_0x1614b3._0x9260b1))!==-0x1)_0x261585=_0x45e741(0x223);else(_0x4bc44d[_0x45e741(_0x1614b3._0x42d51e)](_0x45e741(0x1fe))!==-0x1||_0x4bc44d[_0x45e741(0x23c)](_0x45e741(_0x1614b3._0x5cfc99))!==-0x1)&&(_0x261585=_0x45e741(_0x1614b3._0x4876fc));}var _0x176bed=_0x45e741(0x1f9);if(_0x4bc44d['indexOf']('ddp5.1')!==-0x1||_0x4bc44d['indexOf'](_0x45e741(_0x1614b3._0x284eed))!==-0x1)_0x176bed='DDP5.1';else{if(_0x4bc44d['indexOf'](_0x45e741(0x22b))!==-0x1||_0x4bc44d['indexOf']('5.1')!==-0x1)_0x176bed='DD5.1';else{if(_0x4bc44d[_0x45e741(0x23c)](_0x45e741(0x218))!==-0x1)_0x176bed='7.1';else{if(_0x4bc44d['indexOf'](_0x45e741(0x217))!==-0x1)_0x176bed=_0x45e741(_0x1614b3._0x589648);}}}var _0x4cf26b=_0x4bc44d[_0x45e741(0x23c)]('atmos')!==-0x1?'\x20|\x20🔊\x20Atmos':'',_0x4831c7=_0x45e741(_0x1614b3._0x10985f)+_0x261585+_0x45e741(_0x1614b3._0x2ce49b)+_0x176bed+_0x4cf26b,_0x2f930f=_0x45e741(_0x1614b3._0x22dac6);if(_0x4bc44d['indexOf']('web-rip')!==-0x1||_0x4bc44d[_0x45e741(_0x1614b3._0x42d51e)](_0x45e741(0x1e9))!==-0x1)_0x2f930f='🌐\x20WEB-RIP';else{if(_0x4bc44d[_0x45e741(_0x1614b3._0x42d51e)]('bluray')!==-0x1)_0x2f930f=_0x45e741(0x220);else{if(_0x4bc44d[_0x45e741(_0x1614b3._0x59c289)](_0x45e741(0x216))!==-0x1)_0x2f930f='📺\x20HD-RIP';}}var _0x83022b=_0x229e52['url']&&_0x229e52['url'][_0x45e741(_0x1614b3._0x5014cc)](_0x45e741(0x1fd))!==-0x1?_0x45e741(_0x1614b3._0x1455c5):'MKV',_0x4fac72='SDR';if(_0x4bc44d['indexOf']('10bit')!==-0x1||_0x4bc44d[_0x45e741(_0x1614b3._0x33f56f)]('10-bit')!==-0x1)_0x4fac72=_0x4bc44d[_0x45e741(0x23c)](_0x45e741(_0x1614b3._0x51cd1f))!==-0x1?'10bit\x20HDR':'10bit';else{if(_0x4bc44d['indexOf']('hdr10+')!==-0x1)_0x4fac72='HDR10+';else{if(_0x4bc44d[_0x45e741(0x23c)]('hdr')!==-0x1)_0x4fac72='HDR';else(_0x4bc44d['indexOf']('dv')!==-0x1||_0x4bc44d[_0x45e741(_0x1614b3._0x349993)](_0x45e741(_0x1614b3._0x2db75e))!==-0x1)&&(_0x4fac72=_0x45e741(0x1fb));}}var _0x18afa2=_0x2f930f+_0x45e741(_0x1614b3._0x39eb40)+_0x83022b+_0x45e741(0x21e)+_0x4fac72,_0x30e4f1='📎\x20'+PROVIDER_NAME;return _0x59c9bb+'\x0a'+_0x430b04+'\x0a'+_0x4831c7+'\x0a'+_0x18afa2+'\x0a'+_0x30e4f1;}function getStreams(_0x151035,_0x1d5d5f,_0x4a4a6f,_0xe39a47){var _0x1d3ba2={_0x376f8b:0x23e,_0x3e88d4:0x226,_0x234014:0x23b,_0x5f2b9a:0x224,_0x5036b8:0x1f3,_0x5a64b4:0x1ec,_0xe7a027:0x232,_0x537b91:0x202},_0x2bcd9a={_0x3f06da:0x203},_0x29df05={_0x448346:0x23c,_0x266da8:0x23c};return __async(this,null,function*(){var _0x2cbeaf=_0x5931,_0x30b586=_0x1d5d5f==='tv'||_0x1d5d5f==='series';log(_0x2cbeaf(0x1f6)+_0x151035+_0x2cbeaf(_0x1d3ba2._0x376f8b)+_0x1d5d5f+_0x2cbeaf(0x1f0)+_0x4a4a6f+_0x2cbeaf(_0x1d3ba2._0x3e88d4)+_0xe39a47);var _0x21d9e5=yield getTMDBDetails(_0x151035,_0x1d5d5f),_0xcfc11=_0x21d9e5['imdbId']||_0x151035,_0x5e2034='';if(_0x30b586){var _0x8318cb=_0x4a4a6f!=null?_0x4a4a6f:0x1,_0x476b1f=_0xe39a47!=null?_0xe39a47:0x1;_0x5e2034=DESIFLIX_BASE+'/stream/series/'+_0xcfc11+':'+_0x8318cb+':'+_0x476b1f+'.json';}else _0x5e2034=DESIFLIX_BASE+'/stream/movie/'+_0xcfc11+_0x2cbeaf(0x21c);log('Fetching\x20streams\x20from:\x20'+_0x5e2034);var _0x1ff470=yield fetchJson(_0x5e2034);if((!_0x1ff470||!_0x1ff470[_0x2cbeaf(0x23b)]||!_0x1ff470[_0x2cbeaf(0x23b)]['length'])&&_0x21d9e5[_0x2cbeaf(0x22d)]){var _0x11e4d1=_0x30b586?DESIFLIX_BASE+_0x2cbeaf(0x1e7)+_0x151035+':'+(_0x4a4a6f||0x1)+':'+(_0xe39a47||0x1)+'.json':DESIFLIX_BASE+'/stream/movie/'+_0x151035+'.json';log('Retrying\x20with\x20fallback\x20endpoint:\x20'+_0x11e4d1),_0x1ff470=yield fetchJson(_0x11e4d1);}if(!_0x1ff470||!_0x1ff470[_0x2cbeaf(0x23b)]||!_0x1ff470[_0x2cbeaf(_0x1d3ba2._0x234014)][_0x2cbeaf(0x20f)])return log(_0x2cbeaf(_0x1d3ba2._0x5f2b9a)),[];var _0x143585=[],_0x4c94ec={};for(var _0x217402=0x0;_0x217402<_0x1ff470[_0x2cbeaf(_0x1d3ba2._0x234014)]['length'];_0x217402++){var _0x2af0ce=_0x1ff470['streams'][_0x217402],_0x336fb5=_0x2af0ce[_0x2cbeaf(_0x1d3ba2._0x5036b8)]||_0x2af0ce[_0x2cbeaf(_0x1d3ba2._0x5a64b4)];if(!_0x336fb5||_0x4c94ec[_0x336fb5])continue;_0x4c94ec[_0x336fb5]=!![];var _0x387647=((_0x2af0ce[_0x2cbeaf(_0x1d3ba2._0xe7a027)]||'')+'\x20'+(_0x2af0ce['name']||'')+'\x20'+_0x336fb5)['toLowerCase'](),_0xf21667='1080p';if(_0x387647[_0x2cbeaf(0x23c)]('2160')!==-0x1||_0x387647['indexOf']('4k')!==-0x1)_0xf21667=_0x2cbeaf(0x1ef);else{if(_0x387647['indexOf']('720')!==-0x1)_0xf21667='720p';else{if(_0x387647[_0x2cbeaf(0x23c)](_0x2cbeaf(0x211))!==-0x1)_0xf21667='480p';}}var _0x5c0eb6=parseLanguage(_0x387647),_0x2ae4a4=buildDropdownMetadata(_0x21d9e5,_0xf21667,_0x30b586,_0x4a4a6f,_0xe39a47,_0x2af0ce);_0x143585[_0x2cbeaf(_0x1d3ba2._0x537b91)]({'name':PROVIDER_NAME+'\x20|\x20'+_0xf21667+'\x20|\x20'+_0x5c0eb6,'title':_0x2ae4a4,'size':_0x2ae4a4,'description':_0x2ae4a4,'url':_0x336fb5,'quality':'','language':'','headers':{'User-Agent':USER_AGENT,'Referer':DESIFLIX_BASE+'/'}});}function _0x413fb1(_0x2c8dd3){var _0x59eef5=_0x2cbeaf,_0x5af0d2=_0x2c8dd3['toLowerCase']();if(_0x5af0d2[_0x59eef5(_0x29df05._0x448346)]('2160p')!==-0x1||_0x5af0d2[_0x59eef5(0x23c)]('4k')!==-0x1)return 0x870;if(_0x5af0d2[_0x59eef5(_0x29df05._0x266da8)](_0x59eef5(0x213))!==-0x1)return 0x438;if(_0x5af0d2['indexOf'](_0x59eef5(0x1f8))!==-0x1)return 0x2d0;if(_0x5af0d2[_0x59eef5(_0x29df05._0x266da8)](_0x59eef5(0x20b))!==-0x1)return 0x1e0;return 0x0;}return _0x143585[_0x2cbeaf(0x1f1)](function(_0x44ed16,_0x240b31){var _0x373e3e=_0x2cbeaf;return _0x413fb1(_0x240b31['name'])-_0x413fb1(_0x44ed16[_0x373e3e(_0x2bcd9a._0x3f06da)]);}),log('Returning\x20'+_0x143585['length']+_0x2cbeaf(0x22f)),_0x143585;});}typeof module!=='undefined'&&module['exports']?module['exports']={'getStreams':getStreams}:global['getStreams']=getStreams;
+// DesiFlix 2.0.0 (2026-12) — rewrite of the old obfuscated build that kept failing in the Morrow
+// runtime. Source: the DesiFlix Stremio addon (manifest.desitvhub.eu.org): Indian movies, web
+// series and Hollywood titles with Hindi dubs, as direct MKV/MP4 files on its own CDN.
+// Flow: TMDB -> IMDb id (cached) -> /stream/<movie|series>/<imdb>[:s:e].json, falling back to the
+// TMDB id when the IMDb id has no entry. One JSON call, no page scraping.
+// --- Morrow: hedged fetch (shared snippet, keep identical across providers) ---
+// Some connections never get through (seen: a TCP connect hangs 7-20 s while a new attempt
+// connects in 0.2 s). For GET/HEAD requests, open a second connection if the first has not
+// answered within 1 s (or failed outright) and use the first good (2xx/3xx) answer.
+// TMDB: 4 s per attempt, the second attempt goes to api.tmdb.org, answers are cached per URL.
+var fetch = (function (base) {
+  if (typeof base !== "function" || base.__morrowHedged) return base;
+  var HEDGE_MS = 1000;
+  var TMDB_RE = /^https:\/\/api\.themoviedb\.org\//i;
+  var tmdbCache = {};
+  var hedged = function (url, options) {
+    var method = String((options && options.method) || "GET").toUpperCase();
+    if ((method !== "GET" && method !== "HEAD") || (options && (options.body || options.noHedge))) return base(url, options);
+    var u = String(url);
+    var isTmdb = TMDB_RE.test(u) && method === "GET";
+    var alt = u;
+    if (isTmdb) {
+      var hit = tmdbCache[u];
+      if (hit && Date.now() - hit.at < 30 * 60 * 1000) return Promise.resolve(typeof hit.res.clone === "function" ? hit.res.clone() : hit.res);
+      options = Object.assign({}, options || {});
+      options.timeoutMs = Math.min(Number(options.timeoutMs) || 4000, 4000);
+      alt = u.replace(TMDB_RE, "https://api.tmdb.org/");
+    }
+    return new Promise(function (resolve, reject) {
+      var started = 0, settled = 0, done = false, answer = null, lastErr = null, timer = null;
+      function win(res) {
+        done = true;
+        clearTimeout(timer);
+        // Stream-bodied responses can be read once: keep a clone for later readers.
+        if (isTmdb && res.status === 200) tmdbCache[u] = { at: Date.now(), res: typeof res.clone === "function" ? res.clone() : res };
+        resolve(res);
+      }
+      function start() {
+        if (done || started >= 2) return;
+        var target = started === 0 ? url : alt;
+        started++;
+        var p;
+        try { p = Promise.resolve(base(target, options)); } catch (e) { p = Promise.reject(e); }
+        p.then(function (res) { finish(res, null); }, function (err) { finish(null, err); });
+      }
+      function finish(res, err) {
+        settled++;
+        if (done) return;
+        if (res && res.status >= 200 && res.status < 400) { win(res); return; }
+        // Keep an HTTP answer (4xx/5xx) over a failed connection (status 0 / error).
+        if (res && (!answer || (!answer.status && res.status))) answer = res;
+        if (!res) lastErr = err;
+        if (started < 2) {
+          // A definite HTTP answer is final; only a failed connection is retried at once.
+          if (res && res.status) { win(res); return; }
+          clearTimeout(timer); start(); return;
+        }
+        if (settled >= started) { done = true; if (answer) resolve(answer); else reject(lastErr); }
+      }
+      start();
+      timer = setTimeout(start, HEDGE_MS);
+    });
+  };
+  hedged.__morrowHedged = true;
+  return hedged;
+})(typeof globalThis !== "undefined" ? globalThis.fetch : undefined);
+// --- end hedged fetch ---
+var DESIFLIX_BASE = "https://manifest.desitvhub.eu.org";
+var DESIFLIX_TMDB_KEY = "439c478a771f35c05022f9feabcca01c";
+var DESIFLIX_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+var DESIFLIX_TIMEOUT_MS = 4000;
+var DESIFLIX_CHECK_MS = 1000;
+var DESIFLIX_IDS = {};
+
+function dfFetch(url, options, ms) {
+  var timer;
+  var limit = new Promise(function (_, reject) {
+    timer = setTimeout(function () { reject(new Error("timeout")); }, ms || DESIFLIX_TIMEOUT_MS);
+  });
+  return Promise.race([fetch(url, Object.assign({ timeoutMs: ms || DESIFLIX_TIMEOUT_MS }, options || {})), limit])
+    .finally(function () { clearTimeout(timer); });
+}
+
+function dfJson(url) {
+  return dfFetch(url, { headers: { "User-Agent": DESIFLIX_UA, Accept: "application/json" } })
+    .then(function (res) { return res && res.ok ? res.json() : null; })
+    .catch(function () { return null; });
+}
+
+function dfImdbId(tmdbId, isTv) {
+  var key = (isTv ? "tv:" : "movie:") + tmdbId;
+  if (DESIFLIX_IDS[key] !== undefined) return Promise.resolve(DESIFLIX_IDS[key]);
+  if (/^tt\d+$/.test(String(tmdbId))) return Promise.resolve(String(tmdbId));
+  var url = "https://api.themoviedb.org/3/" + (isTv ? "tv" : "movie") + "/" + encodeURIComponent(tmdbId) +
+    "?api_key=" + DESIFLIX_TMDB_KEY + "&append_to_response=external_ids";
+  return dfJson(url).then(function (data) {
+    var id = data && (data.imdb_id || (data.external_ids && data.external_ids.imdb_id)) || null;
+    if (id) DESIFLIX_IDS[key] = id;
+    return id;
+  });
+}
+
+function dfStreamsUrl(id, isTv, season, episode) {
+  return isTv
+    ? DESIFLIX_BASE + "/stream/series/" + id + ":" + (season || 1) + ":" + (episode || 1) + ".json"
+    : DESIFLIX_BASE + "/stream/movie/" + id + ".json";
+}
+
+function dfQuality(text) {
+  var t = String(text || "").toLowerCase();
+  if (/2160p|\b4k\b|\buhd\b/.test(t)) return "2160p";
+  if (/1080p|\bfhd\b/.test(t)) return "1080p";
+  if (/720p/.test(t)) return "720p";
+  if (/480p/.test(t)) return "480p";
+  if (/360p/.test(t)) return "360p";
+  return "";
+}
+
+function dfAudio(text) {
+  var m = String(text || "").match(/audio:\s*([^\n]+)/i);
+  if (m) return m[1].trim();
+  var t = String(text || "").toLowerCase();
+  if (/multi/.test(t)) return "Multi-Audio";
+  if (/dual/.test(t)) return "Dual-Audio";
+  if (/\bhin(di)?\b/.test(t)) return "Hindi";
+  return "";
+}
+
+function dfLanguage(audio) {
+  var a = String(audio || "").toLowerCase();
+  if (/hindi|\bhin\b/.test(a)) return "hi";
+  if (/tamil/.test(a)) return "ta";
+  if (/telugu/.test(a)) return "te";
+  if (/malayalam/.test(a)) return "ml";
+  if (/kannada/.test(a)) return "kn";
+  if (/bengali|bangla/.test(a)) return "bn";
+  if (/english/.test(a)) return "en";
+  return "";
+}
+
+// "ok" if the file answers a 2-byte ranged GET with a non-HTML body, "dead" on a definite refusal,
+// "unknown" if it doesn't answer within DESIFLIX_CHECK_MS (kept; the host is sometimes slow to start).
+function dfCheck(url, headers) {
+  return dfFetch(url, { headers: Object.assign({}, headers, { Range: "bytes=0-1" }) }, DESIFLIX_CHECK_MS)
+    .then(function (res) {
+      if (!res || !res.status) return "unknown";
+      if (res.status === 404 || res.status === 410 || res.status === 403 || res.status >= 500) return "dead";
+      var ct = String(res.headers && res.headers.get && res.headers.get("content-type") || "").toLowerCase();
+      if ((res.status === 200 || res.status === 206) && !/text\/|json|html/.test(ct)) return "ok";
+      return "dead";
+    })
+    .catch(function () { return "unknown"; });
+}
+
+async function getStreams(tmdbId, mediaType, season, episode) {
+  try {
+    var isTv = mediaType === "tv" || mediaType === "series";
+    if (!tmdbId) return [];
+    var imdb = await dfImdbId(tmdbId, isTv);
+    var data = imdb ? await dfJson(dfStreamsUrl(imdb, isTv, season, episode)) : null;
+    if (!data || !Array.isArray(data.streams) || !data.streams.length) {
+      data = await dfJson(dfStreamsUrl(tmdbId, isTv, season, episode));
+    }
+    var list = data && Array.isArray(data.streams) ? data.streams : [];
+    var headers = { "User-Agent": DESIFLIX_UA };
+    var seen = {};
+    var out = [];
+    list.forEach(function (s) {
+      var url = s && (s.url || s.externalUrl);
+      if (!url || seen[url] || !/^https?:\/\//i.test(url)) return;
+      seen[url] = true;
+      var title = String(s.title || s.description || "");
+      var fileName = "";
+      try { fileName = decodeURIComponent(url.split("?")[0].split("/").pop() || ""); } catch (e) { fileName = ""; }
+      var quality = dfQuality(title) || dfQuality(fileName);
+      var audio = dfAudio(title) || dfAudio(fileName);
+      var size = (title.match(/(\d+(?:\.\d+)?\s*[GM]B)/i) || [])[1] || "";
+      var server = (title.match(/server\s*\d+/i) || [])[0] || "";
+      var tags = [quality || "Auto", audio, server].filter(Boolean).join(" | ");
+      out.push({
+        name: "DesiFlix | " + tags,
+        title: (fileName || title.replace(/\n/g, " ")) + (size ? "\n💾 " + size : "") + (audio ? " | 🎧 " + audio : ""),
+        url: url,
+        quality: quality,
+        language: dfLanguage(audio),
+        size: size,
+        headers: headers
+      });
+    });
+    // Check every file at once; drop definite failures, keep slow-to-answer ones.
+    var verdicts = await Promise.all(out.map(function (st) { return dfCheck(st.url, headers); }));
+    return out.filter(function (st, i) { return verdicts[i] !== "dead"; });
+  } catch (e) {
+    console.error("[DesiFlix] " + (e && e.message || e));
+    return [];
+  }
+}
+
+module.exports = { getStreams: getStreams };
+// --- Morrow: quality labels (shared snippet, keep identical across providers) ---
+// Every stream gets a real quality: HLS streams without one are read from the master playlist's
+// highest RESOLUTION (width counts too: 1920x800 is 1080p), files from their name. A server that
+// (same name and language) that has a >=720p stream drops its 480p/360p copies, and the list is sorted best quality first.
+(function () {
+  var RANK = { "2160p": 6, "1440p": 5, "1080p": 4, "720p": 3, "480p": 2, "360p": 1 };
+  function fromSize(w, h) {
+    if (w >= 3200 || h >= 1600) return "2160p";
+    if (w >= 2300 || h >= 1300) return "1440p";
+    if (w >= 1700 || h >= 950) return "1080p";
+    if (w >= 1100 || h >= 650) return "720p";
+    if (w >= 760 || h >= 440) return "480p";
+    return w || h ? "360p" : "";
+  }
+  function fromText(text) {
+    var s = String(text || "");
+    if (/2160p|\b4k\b|\buhd\b/i.test(s)) return "2160p";
+    var m = s.match(/\b(1440|1080|720|576|480|360|240)p?\b/i);
+    if (m) return m[1] === "576" ? "480p" : m[1] === "240" ? "360p" : m[1] + "p";
+    m = s.match(/\b(\d{3,4})x(\d{3,4})\b/);
+    return m ? fromSize(Number(m[1]), Number(m[2])) : "";
+  }
+  function known(q) { return !!RANK[String(q || "").toLowerCase()]; }
+  function norm(q) {
+    var s = String(q || "").toLowerCase();
+    if (RANK[s]) return s;
+    var t = fromText(s);
+    return t || "";
+  }
+  function isHls(st) { return /\.m3u8(\?|$)|\/hls|m3u8/i.test(String(st.url || "")) || /m3u8|hls/i.test(String(st.type || "")); }
+  function readMaster(st, ms) {
+    var timer;
+    var f = typeof fetch === "function" ? fetch : (typeof globalThis !== "undefined" ? globalThis.fetch : null);
+    if (!f) return Promise.resolve("");
+    var req = Promise.resolve(f(st.url, { headers: st.headers || {}, timeoutMs: Math.max(1000, ms) })).then(function (res) {
+      return res && res.ok ? res.text() : "";
+    }).then(function (text) {
+      var best = 0, label = "";
+      String(text || "").replace(/RESOLUTION=(\d+)x(\d+)/g, function (_, w, h) {
+        var q = fromSize(Number(w), Number(h));
+        if ((RANK[q] || 0) > best) { best = RANK[q]; label = q; }
+        return _;
+      });
+      return label;
+    }).catch(function () { return ""; });
+    return Promise.race([req, new Promise(function (resolve) { timer = setTimeout(function () { resolve(""); }, ms); })])
+      .then(function (v) { clearTimeout(timer); return v; });
+  }
+  function serverKey(st) {
+    return String(st.language || "").toLowerCase() + "|" + String(st.name || "").replace(/\b(2160|1440|1080|720|576|480|360|240)p\b|\b4k\b|\bauto\b|\bhd\b|\bsd\b/gi, "").replace(/[\s·|\-\[\]()]+/g, " ").trim().toLowerCase();
+  }
+  function fix(list, started) {
+    if (!Array.isArray(list) || !list.length) return list;
+    var spent = Date.now() - started;
+    var budget = spent > 3500 ? 500 : 1000;
+    var jobs = [];
+    var probes = 0;
+    list.forEach(function (st) {
+      if (!st || typeof st !== "object") return;
+      var q = norm(st.quality);
+      if (!q) q = fromText(st.name) || fromText(st.title) || fromText(st.url);
+      if (q) { st.quality = q; return; }
+      if (isHls(st) && probes < 16) {
+        probes++;
+        jobs.push(readMaster(st, budget).then(function (label) { st.quality = label || "Auto"; }));
+      } else {
+        st.quality = "Auto";
+      }
+    });
+    return Promise.all(jobs).then(function () {
+      var bestBy = {};
+      list.forEach(function (st) {
+        if (!st || typeof st !== "object") return;
+        var k = serverKey(st);
+        bestBy[k] = Math.max(bestBy[k] || 0, RANK[st.quality] || 0);
+      });
+      var kept = list.filter(function (st) {
+        if (!st || typeof st !== "object") return true;
+        var r = RANK[st.quality] || 0;
+        return !(r && r <= 2 && bestBy[serverKey(st)] >= 3);
+      });
+      // Best quality first ("Auto" = adaptive, ranked with 1080p); ties keep the provider's order.
+      return kept.map(function (st, i) { return { st: st, i: i }; }).sort(function (a, b) {
+        var ra = a.st && a.st.quality === "Auto" ? 3.5 : (RANK[a.st && a.st.quality] || 0);
+        var rb = b.st && b.st.quality === "Auto" ? 3.5 : (RANK[b.st && b.st.quality] || 0);
+        return (rb - ra) || (a.i - b.i);
+      }).map(function (x) { return x.st; });
+    });
+  }
+  function wrap(fn) {
+    if (typeof fn !== "function" || fn.__morrowQuality) return fn;
+    var wrapped = function () {
+      var started = Date.now();
+      return Promise.resolve(fn.apply(this, arguments)).then(function (list) { return fix(list, started); }).catch(function () { return []; });
+    };
+    wrapped.__morrowQuality = true;
+    return wrapped;
+  }
+  if (typeof module !== "undefined" && module.exports && typeof module.exports.getStreams === "function") {
+    module.exports.getStreams = wrap(module.exports.getStreams);
+  }
+  var g = typeof globalThis !== "undefined" ? globalThis : typeof global !== "undefined" ? global : null;
+  if (g && typeof g.getStreams === "function") g.getStreams = wrap(g.getStreams);
+})();
+// --- end quality labels ---
 
 // --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
 // Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
