@@ -202,6 +202,46 @@ function parseNetMirrorNumber(value) {
   const match = String(value == null ? "" : value).match(/\d+/);
   return match ? parseInt(match[0], 10) : null;
 }
+// Total length (minutes) of an HLS stream: master -> first variant -> sum of #EXTINF.
+// Any failure counts as 0 so the stream is dropped rather than shown.
+function netMirrorPlaylistMinutes(stream) {
+  return __async(this, null, function* () {
+    try {
+      const headers = stream.headers || {};
+      const res = yield fetch(stream.url, { headers, timeoutMs: 8000 });
+      if (!res || res.status === 429 || res.status >= 400) return 0;
+      let text = yield res.text();
+      if (/too many requests|stop abuse/i.test(text)) return 0;
+      const base = res.url || stream.url;
+      if (/#EXT-X-STREAM-INF/i.test(text)) {
+        const lines = text.split(/\r?\n/);
+        const idx = lines.findIndex((l) => /^#EXT-X-STREAM-INF/i.test(l));
+        const variant = idx >= 0 ? (lines.slice(idx + 1).find((l) => l.trim() && !l.startsWith("#")) || "").trim() : "";
+        if (!variant) return 0;
+        const vres = yield fetch(new URL(variant, base).toString(), { headers, timeoutMs: 8000 });
+        if (!vres || vres.status >= 400) return 0;
+        text = yield vres.text();
+      }
+      let seconds = 0;
+      text.replace(/#EXTINF:\s*([\d.]+)/g, (_, d) => { seconds += Number(d) || 0; return _; });
+      return seconds / 60;
+    } catch (e) {
+      return 0;
+    }
+  });
+}
+function netMirrorRateLimited() {
+  const e = new Error("NetMirror rate limited");
+  e.netMirrorRateLimited = true;
+  return e;
+}
+function netMirrorJson(resp) {
+  return __async(this, null, function* () {
+    const text = yield resp.text();
+    if (resp.status === 429 || /too many requests|stop abuse/i.test(text)) throw netMirrorRateLimited();
+    return JSON.parse(text);
+  });
+}
 function getStreams(tmdbId, mediaType, season, episode) {
   return __async(this, null, function* () {
     try {
@@ -219,13 +259,31 @@ function getStreams(tmdbId, mediaType, season, episode) {
       const alternateTitle = mediaType === "tv" ? tmdbData.original_name : tmdbData.original_title;
       const expectedYear = parseNetMirrorYear(mediaType === "tv" ? tmdbData.first_air_date : tmdbData.release_date);
       const expectedTitles = [title, alternateTitle];
+      // Expected length: guest previews run 10 min and the rate-limit placeholder
+      // ("Too Many Requests ... STOP Abuse", VEED watermark) is a short clip; neither is the title.
+      const runtime = Number(mediaType === "tv"
+        ? ((tmdbData.episode_run_time || [])[0] || (tmdbData.last_episode_to_air && tmdbData.last_episode_to_air.runtime) || 0)
+        : tmdbData.runtime) || 0;
+      const minMinutes = mediaType === "tv" ? Math.max(8, runtime * 0.6) : Math.max(30, runtime * 0.6);
       const platforms = ["netflix", "primevideo", "hotstar", "disney"];
       for (const platformKey of platforms) {
         try {
           const streams = yield fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, mediaType, season, episode);
-          if (streams && streams.length > 0)
-            return streams;
+          if (streams && streams.length > 0) {
+            const minutes = yield Promise.all(streams.map((s) => netMirrorPlaylistMinutes(s)));
+            const full = streams.filter((s, i) => minutes[i] >= minMinutes);
+            if (full.length < streams.length) {
+              console.log(`[NetMirror] Dropped ${streams.length - full.length} short stream(s) (${minutes.map((m) => m.toFixed(1)).join(", ")} min; need >= ${minMinutes.toFixed(0)})`);
+            }
+            // A short result means preview/placeholder for this account state; other
+            // platforms return the same, so stop here instead of adding more requests.
+            return full;
+          }
         } catch (e) {
+          if (e && e.netMirrorRateLimited) {
+            console.log("[NetMirror] Rate limited; not trying further platforms");
+            return [];
+          }
         }
       }
       return [];
@@ -242,7 +300,7 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     const searchResp = yield fetch(searchUrl, {
       headers: buildNewTvHeaders(platform.ott)
     });
-    const searchData = yield searchResp.json();
+    const searchData = yield netMirrorJson(searchResp);
     if (!searchData.searchResult || searchData.searchResult.length === 0)
       return null;
     const result = selectNetMirrorSearchResult(searchData.searchResult, expectedTitles, expectedYear);
@@ -253,7 +311,7 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     const postResp = yield fetch(postUrl, {
       headers: buildNewTvHeaders(platform.ott, { Lastep: "", Usertoken: "" })
     });
-    const postData = yield postResp.json();
+    const postData = yield netMirrorJson(postResp);
     let targetId = contentId;
     if (mediaType === "tv") {
       const episodes = yield getAllEpisodes(contentId, postData, platform, apiBase, season, episode);
@@ -273,8 +331,9 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     const playerResp = yield fetch(playerUrl, {
       headers: buildNewTvHeaders(platform.ott, { "Usertoken": "" })
     });
-    const response = yield playerResp.json();
+    const response = yield netMirrorJson(playerResp);
     const streamUrl = String(response.video_link || "");
+    if (/too.?many|abuse|rate.?limit/i.test(streamUrl + " " + String(response.title || "") + " " + String(response.error || ""))) throw netMirrorRateLimited();
     const playerStatus = String(response.status || "").toLowerCase();
     const responseTitle = normalizeNetMirrorTitle(response.title);
     const expectedTitle = normalizeNetMirrorTitle(title);
