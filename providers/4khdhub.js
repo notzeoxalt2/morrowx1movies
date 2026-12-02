@@ -898,6 +898,17 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         _0x413a01.data.description = _0x413a01.data.title;
         _0x413a01.data.size = _0x413a01.data.title;
         _0x413a01.verified = verified;
+        // Google "video-downloads" files (the 10Gbps server) ignore byte ranges: they play from the
+        // start but cannot seek or resume mid-way. Say so, and rank seekable mirrors first.
+        const seekable = !/^https:\/\/video-downloads\.googleusercontent\.com\//i.test(_0x54b73a.url);
+        _0x413a01.seekable = seekable;
+        if (!seekable) {
+          _0x413a01.data.name += " | No seek";
+          _0x413a01.data.title += " | ⏯️ Plays from start (no seeking/resume)";
+          _0x413a01.data.description = _0x413a01.data.title;
+          _0x413a01.data.size = _0x413a01.data.title;
+          _0x413a01.data.behaviorHints = Object.assign({}, _0x413a01.data.behaviorHints, { seekable: false });
+        }
         _0x3d0688.push(_0x413a01);
       }
       _0x3d0688.sort((_0x584dc8, _0x54da6d) => {
@@ -909,6 +920,9 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         } else {
           if (_0x54da6d.qualityRank !== _0x584dc8.qualityRank) {
             return _0x54da6d.qualityRank - _0x584dc8.qualityRank;
+          }
+          if (_0x584dc8.seekable !== _0x54da6d.seekable) {
+            return _0x584dc8.seekable ? -1 : 1;
           }
           return _0x54da6d.sizeInMB - _0x584dc8.sizeInMB;
         }
