@@ -442,7 +442,9 @@ module.exports = { getStreams };
 // 2. Status for the app: behaviorHints.morrowCheck = "ok" (media bytes read), "responds" (the URL
 //    answered, media not confirmed) or "unknown" (not checked); behaviorHints.seekable = false
 //    when the host ignores byte ranges.
-// 3. Clean names (no check emoji / "Working" / "Unverified" text, no zero-width sort tags) and a
+// 3. Seek order: per file, range-capable links first, no-seek links (seekable=false) last, and a
+//    no-seek link dropped when a seekable link to the same file answered.
+// 4. Clean names (no emoji / "Working" / "Unverified" text, no zero-width sort tags) and a
 //    clear Hindi label: "(Hindi) " in front and language "hi" for every stream with Hindi audio
 //    (name/title/language, or a Hindi AUDIO rendition in the HLS master when it was read), and
 //    for DUAL/MULTI-audio files of a Hindi-original title (TMDB original_language "hi").
@@ -451,7 +453,8 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
   if (typeof module === "undefined" || !module.exports || typeof module.exports.getStreams !== "function") return;
   var NET = typeof MORROW_NET_CHECK !== "undefined" && MORROW_NET_CHECK === true;
   var HINDI_RE = /\bhindi\b|\bhin\b|\[\s*hi\s*\]|\(\s*hi\s*\)|हिन्दी|हिंदी/i;
-  var NO_RANGE_RE = /^https:\/\/video-downloads\.googleusercontent\.com\//i;
+  // Hosts that ignore byte ranges (a Range GET answers 200): the player can't seek or resume.
+  var NO_RANGE_RE = /^https:\/\/(video-downloads\.googleusercontent\.com|busycdn\.instadl\.rest)\/|^https:\/\/sun1\.warmsquare\.top\/(?![^?#]*m3u8)/i;
   var CHECK_MS = 1500, SLOW_BPS = 200000, SAMPLE = 131072;
   var inner = module.exports.getStreams;
   function hdrs(stream, extra) {
@@ -546,10 +549,14 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
   }
 
   // Check marks the providers used to put in names/titles ("✅ Working", "⚠️ Unverified", ...).
+  // Emoji/pictographs (incl. flags) are removed from names and titles; plain text stays.
+  var EMOJI_RE = /(?:[\u2190-\u21ff\u2300-\u23ff\u2460-\u24ff\u25a0-\u27bf\u2900-\u297f\u2b00-\u2bff\u3297\u3299]|\ud83c[\udc00-\udfff]|\ud83d[\udc00-\udfff]|\ud83e[\udc00-\udfff])[\ufe0e\ufe0f]?/g;
   function clean(text) {
     return String(text || "").replace(/[\u200b\u200c\u200d\ufeff]/g, "")
       .replace(/(\s*\|)?\s*(\u2705|\u2611\ufe0f?|\u2714\ufe0f?|\u26a0\ufe0f?)\s*(working|checked|verified|unverified|unchecked)?/gi, function (m, pipe) { return pipe ? "" : " "; })
-      .replace(/[ \t]{2,}/g, " ").replace(/[ \t]+$/gm, "").replace(/\|[ \t]*$/gm, "").replace(/[ \t]+$/gm, "").trim();
+      .replace(EMOJI_RE, " ").replace(/[\ufe0e\ufe0f]/g, "")
+      .replace(/^[ \t]+/gm, "").replace(/[ \t]{2,}/g, " ").replace(/(\|[ \t]*){2,}/g, "| ").replace(/^[ \t]*[|\u2022\u00b7][ \t]*/gm, "")
+      .replace(/[ \t]+$/gm, "").replace(/[ \t]*[|\u2022\u00b7]$/gm, "").replace(/[ \t]+$/gm, "").trim();
   }
   // Status when no network check ran here: a provider check mark means the URL answered.
   function hintState(s) {
@@ -568,12 +575,13 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
     }
     if (NO_RANGE_RE.test(String(s.url || "")) || (v && v.seekable === false)) bh.seekable = false;
     if (v && v.bps) bh.morrowSpeedMBps = Math.round(v.bps / 1e4) / 100;
+    var rawText = String(s.name || "") + " " + String(s.title || "") + " " + String(s.description || "");
     s.name = clean(s.name);
     if (typeof s.title === "string") s.title = clean(s.title);
     if (typeof s.description === "string") s.description = clean(s.description);
     var lang = String(s.language || "").toLowerCase();
     var hindi = (v && v.hindi) || lang === "hi" || lang === "hin" || lang.indexOf("hindi") !== -1 ||
-      HINDI_RE.test(String(s.name || "") + " " + String(s.title || "") + " " + String(s.description || ""));
+      HINDI_RE.test(rawText) || /\ud83c\uddee\ud83c\uddf3/.test(rawText);
     if (hindi) {
       if (!/^\(Hindi\)/.test(s.name)) s.name = ("(Hindi) " + s.name.replace(/\s*\(Hindi\)\s*/, " ")).trim();
       s.language = "hi";
@@ -608,13 +616,46 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
     dual.forEach(function (s) { s.language = "hi"; if (!/^\(Hindi\)/.test(String(s.name || ""))) s.name = ("(Hindi) " + String(s.name || "")).trim(); });
     return list;
   }
+
+  // Seeking: per file, links that honour byte ranges come first (direct/R2/FSL/Pixeldrain, then
+  // Worker mirrors), links that ignore ranges (Google "10Gbps" etc., seekable=false) last. A
+  // no-seek link is dropped when a seekable link to the same file (same size or file name) answered.
+  function fileKey(s) {
+    var text = String(s.size || "") + " " + String(s.title || "") + " " + String(s.name || "");
+    var m = text.match(/(\d+(?:\.\d+)?)\s*(GB|MB)\b/i);
+    if (m) return "size:" + Number(m[1]).toFixed(1) + m[2].toUpperCase();
+    var f = String(s.url || "").split(/[?#]/)[0].split("/").pop();
+    try { f = decodeURIComponent(f); } catch (e) {}
+    return /\.(mkv|mp4|avi|webm)$/i.test(f) ? "file:" + f.toLowerCase() : "";
+  }
+  function seekTier(s) {
+    var bh = s.behaviorHints || {}, url = String(s.url || "");
+    if (bh.seekable === false || NO_RANGE_RE.test(url)) return 3;
+    if (bh.morrowSlow || /^https?:\/\/[^\/?#]+\.workers\.dev\//i.test(url)) return 2;
+    return 1;
+  }
+  function seekOrder(list) {
+    var seekableFiles = {};
+    list.forEach(function (s) {
+      if (!s || typeof s !== "object") return;
+      var bh = s.behaviorHints || {}, k = fileKey(s);
+      if (k && seekTier(s) < 3 && (bh.morrowCheck === "ok" || bh.morrowCheck === "responds")) seekableFiles[k] = true;
+    });
+    var kept = list.filter(function (s) {
+      if (!s || typeof s !== "object") return true;
+      var k = fileKey(s);
+      return !(seekTier(s) === 3 && k && seekableFiles[k]);
+    });
+    return kept.map(function (s, i) { return { s: s, t: s && typeof s === "object" ? seekTier(s) : 1, i: i }; })
+      .sort(function (a, b) { return (a.t - b.t) || (a.i - b.i); }).map(function (o) { return o.s; });
+  }
   module.exports.getStreams = async function () {
     var args = Array.prototype.slice.call(arguments);
     // Started alongside the provider (not after it), so a fast answer never waits on TMDB.
     originalLanguage(args).catch(function () { return ""; });
     var list = await inner.apply(this, arguments);
     if (!Array.isArray(list) || !list.length) return Array.isArray(list) ? list : [];
-    if (!NET) return tagHindiOriginal(list.map(function (s) { return s && typeof s === "object" ? finish(s, null) : s; }), args);
+    if (!NET) return seekOrder(await tagHindiOriginal(list.map(function (s) { return s && typeof s === "object" ? finish(s, null) : s; }), args));
     var ms = CHECK_MS;
     var verdicts = await Promise.all(list.map(function (s) {
       if (!s || !s.url || s.noPlayCheck) return Promise.resolve({ state: "skip" });
@@ -640,7 +681,7 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
       out.push({ s: s, rank: v.state === "ok" ? (slow ? 2 : 0) : v.state === "unknown" ? 1 : 0.5, i: i });
     });
     out.sort(function (a, b) { return (a.rank - b.rank) || (a.i - b.i); });
-    return tagHindiOriginal(out.map(function (o) { return o.s; }), args);
+    return seekOrder(await tagHindiOriginal(out.map(function (o) { return o.s; }), args));
   };
 })();
 // --- end play check ---
