@@ -604,6 +604,14 @@ function checkLink(url, headers) {
     try {
       // Past the overall deadline, report "unknown" instead of waiting (kept, marked unverified).
       if (Date.now() - PROVIDER_START > CHECK_DEADLINE_MS) return "unknown";
+      // Worker mirrors (*.workers.dev) can answer HEAD 200 yet refuse the ranged reads a player
+      // makes (403 on over-quota files). Test them with a small mid-file ranged GET instead.
+      if (/\.workers\.dev\//i.test(url)) {
+        const probe = yield hedged(() => fetchWithTimeout(url, { headers: Object.assign({}, headers, { Range: "bytes=1048576-1048577" }) }, CHECK_TIMEOUT_MS), [0, 1200]);
+        if (!probe || !probe.status) return "unknown";
+        if (probe.status === 206 && looksLikeVideo(probe)) return "ok";
+        return "dead";
+      }
       // Hedge the HEAD: a second connection after 1.2 s if the first hangs.
       const head = yield hedged(() => fetchWithTimeout(url, { method: "HEAD", headers }, CHECK_TIMEOUT_MS), [0, 1200]);
       if (looksLikeVideo(head)) return "ok";
@@ -899,7 +907,7 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         _0x413a01.data.size = _0x413a01.data.title;
         _0x413a01.verified = verified;
         // Google "video-downloads" files (the 10Gbps server) ignore byte ranges: they play from the
-        // start but cannot seek or resume mid-way. Say so, and rank seekable mirrors first.
+        // start but cannot seek or resume mid-way. Say so (they stay first: Worker mirrors measured 0.3 MB/s).
         const seekable = !/^https:\/\/video-downloads\.googleusercontent\.com\//i.test(_0x54b73a.url);
         _0x413a01.seekable = seekable;
         if (!seekable) {
@@ -920,9 +928,6 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         } else {
           if (_0x54da6d.qualityRank !== _0x584dc8.qualityRank) {
             return _0x54da6d.qualityRank - _0x584dc8.qualityRank;
-          }
-          if (_0x584dc8.seekable !== _0x54da6d.seekable) {
-            return _0x584dc8.seekable ? -1 : 1;
           }
           return _0x54da6d.sizeInMB - _0x584dc8.sizeInMB;
         }
