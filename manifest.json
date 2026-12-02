@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.19",
+  "version": "1.7.20",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -237,7 +237,7 @@
       "id": "allmovieland",
       "name": "AllMovieLand",
       "description": "AllMovieLand streaming provider with multi-language support",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -260,13 +260,12 @@
     {
       "id": "kisskh",
       "name": "≡ƒÆï Kisskh",
-      "description": "Streams Korean dramas and movies from onlykdrama.top",
-      "version": "1.7.0",
+      "description": "Streams Korean dramas and movies from kisskh",
+      "version": "1.7.1",
       "author": "Michat88",
       "supportedTypes": [
         "movie",
-        "tv",
-        "anime"
+        "tv"
       ],
       "filename": "providers/kisskh.js",
       "enabled": true,
@@ -311,7 +310,7 @@
       "id": "castle",
       "name": "Castle",
       "description": "Castle with exact title/year selection and season-safe episode matching.",
-      "version": "1.6.4",
+      "version": "1.6.5",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -404,7 +403,7 @@
       "id": "einthusan",
       "name": "Einthustan",
       "description": "1080p Movies in Multi-Lang",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Γ£«Γÿå[D3ADLY]ΓÿåΓ£«",
       "supportedTypes": [
         "movie",
@@ -429,7 +428,7 @@
       "id": "fibwatch",
       "name": "FibWatch",
       "description": "Watch Movies, Series, Anime in English & Hindi",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -595,7 +594,7 @@
       "id": "onlykdrama",
       "name": "≡ƒ½░ OnlyKDrama",
       "description": "Asian Drama",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Moiz Ahmed + Codex",
       "supportedTypes": [
         "movie",
