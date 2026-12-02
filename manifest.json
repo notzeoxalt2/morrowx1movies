@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.20.4",
+  "version": "1.21.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1239,6 +1239,108 @@
         "en",
         "hi",
         "und"
+      ]
+    },
+    {
+      "id": "vidup",
+      "name": "VidUP",
+      "description": "VidUP (vidup.to) TMDB embed: multi-server HLS up to 4K",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vidup.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
+      ]
+    },
+    {
+      "id": "play4u",
+      "name": "Play4u",
+      "description": "Play4u (play4u.org) self-hosted HLS, multi-audio incl. Hindi, up to 1080p",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/play4u.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "mallumv",
+      "name": "MalluMV",
+      "description": "MalluMV (mallumv.study): Malayalam/Tamil/Telugu/Hindi movies, direct pixeldrain MKV up to 1080p",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie"
+      ],
+      "filename": "providers/mallumv.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "ml",
+        "ta",
+        "te",
+        "kn",
+        "hi"
+      ]
+    },
+    {
+      "id": "dudefilms",
+      "name": "DudeFilms",
+      "description": "DudeFilms (dudefilms.tours): Hindi and dual-audio movies and series via HubCloud. Mostly 10Gbps Google links (play, cannot seek); R2/pixeldrain when alive.",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/dudefilms.js",
+      "enabled": true,
+      "formats": [
+        "mkv",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "hi",
+        "en"
+      ]
+    },
+    {
+      "id": "cineshine",
+      "name": "Cineshine",
+      "description": "Cineshine resolver: MoviesAPI/Vidora HLS up to 1080p. Disabled: the resolver returns the Vidora row only intermittently (2 of 6 test titles, varies run to run); plays when present.",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cineshine.js",
+      "enabled": false,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en"
       ]
     }
   ]
