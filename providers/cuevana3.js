@@ -717,3 +717,17 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
   };
 })();
 // --- end play check ---
+
+// MORROW_LANG_LABEL: say the audio/subtitle language up front, like "(Hindi)".
+(function () {
+  var orig = module.exports && module.exports.getStreams;
+  if (typeof orig !== "function") return;
+  module.exports.getStreams = function () {
+    return Promise.resolve(orig.apply(this, arguments)).then(function (list) {
+      return (list || []).map(function (s) {
+        if (s && typeof s.name === "string" && s.name.indexOf("(Spanish)") !== 0) s.name = "(Spanish) " + s.name;
+        return s;
+      });
+    });
+  };
+})();
