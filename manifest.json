@@ -1,13 +1,13 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
       "id": "4khdhub",
       "name": "4KHDHub",
       "description": "4KHDHub direct links",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -53,7 +53,7 @@
       "id": "moviebox",
       "name": "MovieBox",
       "description": "MovieBox streaming with multiple language support (DASH + MP4)",
-      "version": "1.6.15",
+      "version": "1.7.0",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -78,7 +78,7 @@
       "id": "vidlink",
       "name": "VidLink",
       "description": "Vidlink streaming with encrypted TMDB ID support for movies and TV shows",
-      "version": "1.6.3",
+      "version": "1.7.0",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -539,7 +539,7 @@
       "id": "bingr",
       "name": "Bingr",
       "description": "bingr.st via its vidly.pro player: Edge/Prism/Nimbus/Comet/Citadel/Ember HLS servers, multi-audio (EN/HI/TA/FR/RU...)",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -560,7 +560,7 @@
       "id": "movy",
       "name": "Movy",
       "description": "movy.sx / Vidy: Miami/Boise 4K, Oakland, Phoenix, Vegas, Nashville + German/French/Spanish servers",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -604,7 +604,7 @@
       "id": "hdhub4u-v2",
       "name": "HDHub4u",
       "description": "HDHub4u — HubCloud/HubCDN links (IMDb-matched) for Bollywood, Hindi-dubbed movies and series",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -706,7 +706,7 @@
       "id": "vidbolt",
       "name": "VidBolt",
       "description": "vidbolt.pro TMDB embed: Orion/Callisto/Luna/Vega/Dracula servers, HLS + per-language MP4 (incl. Hindi/Tamil/Telugu), subtitles",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -729,7 +729,7 @@
       "id": "vidnest",
       "name": "VidNest",
       "description": "vidnest.fun TMDB embed (promox API): vidzee/flixhq/rpmvid/allmovies/goodstream servers, up to 4K, multi-language, subtitles",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1016,7 +1016,7 @@
       "id": "lookmovie",
       "name": "LookMovie",
       "description": "LookMovie catalogue (lmscript.xyz) HLS 480p/720p/1080p, with OpenSubtitles tracks",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1114,7 +1114,7 @@
       "id": "nxsha",
       "name": "Nxsha",
       "description": "nxsha.space multi-server API: Nitro, AwsPly, CastVid, StreamFlix, 4KHDHub and MoviesDrive files with Hindi/English/Tamil/Telugu audio, 2160p when available; every link checked",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1158,7 +1158,7 @@
       "id": "zxcstream",
       "name": "ZXCStream",
       "description": "1embed.lol ZXC player (freekz.to): EXPO, NEON, AZURE 4K, MUXE, MOB and SPIDER servers via the site's signed source API; real 2160p on AZURE 4K/MOB, multi-audio (Hindi when present), 10-30 subtitle languages; every playlist checked",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1179,7 +1179,7 @@
       "id": "punkflix",
       "name": "Punkflix",
       "description": "punkflix.net (\"Jennifer 4K\" source of the Cinezo/VidQueen player family used by cinezo.st, arrowtv, 111flix, sweetfox): HLS plus original MKV, 2160p for many movies, Hindi + English audio tracks, VTT subtitles; links checked",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
