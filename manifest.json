@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1245,7 +1245,7 @@
       "id": "vidup",
       "name": "VidUP",
       "description": "VidUP (vidup.to) TMDB embed: multi-server HLS up to 4K",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1264,7 +1264,7 @@
       "id": "play4u",
       "name": "Play4u",
       "description": "Play4u (play4u.org) self-hosted HLS, multi-audio incl. Hindi, up to 1080p",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1284,7 +1284,7 @@
       "id": "mallumv",
       "name": "MalluMV",
       "description": "MalluMV (mallumv.study): Malayalam/Tamil/Telugu/Hindi movies, direct pixeldrain MKV up to 1080p",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -1307,7 +1307,7 @@
       "id": "dudefilms",
       "name": "DudeFilms",
       "description": "DudeFilms (dudefilms.tours): Hindi and dual-audio movies and series via HubCloud. Mostly 10Gbps Google links (play, cannot seek); R2/pixeldrain when alive.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1328,7 +1328,7 @@
       "id": "cineshine",
       "name": "Cineshine",
       "description": "Cineshine resolver: MoviesAPI/Vidora HLS up to 1080p. Disabled: the resolver returns the Vidora row only intermittently (2 of 6 test titles, varies run to run); plays when present.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1341,6 +1341,216 @@
       ],
       "contentLanguage": [
         "en"
+      ]
+    },
+    {
+      "id": "kkphim",
+      "name": "KKPhim",
+      "description": "KKPhim (phimapi.com, Vietnamese): TMDB-indexed HLS for Western and Asian films and series, original audio with burned-in Vietnamese subtitles (some titles add a Vietnamese dub)",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/kkphim.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en",
+        "vi",
+        "ko",
+        "zh"
+      ]
+    },
+    {
+      "id": "moflix",
+      "name": "Moflix",
+      "description": "Moflix (moflix-stream.xyz, German): TMDB-keyed German-dubbed films and series; VidAra HLS and Streamtape MP4 mirrors",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/moflix.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "de"
+      ]
+    },
+    {
+      "id": "cinecalidad",
+      "name": "Cinecalidad",
+      "description": "Cinecalidad (cinecalidad.am, Spanish): Latin American Spanish dubbed films and series, TMDB-confirmed pages, vimeos/VOE HLS mirrors",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cinecalidad.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "filmpalast",
+      "name": "Filmpalast",
+      "description": "Filmpalast (filmpalast.to, German): German-dubbed films and series confirmed by release name; VOE HLS and MP4",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/filmpalast.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "de"
+      ]
+    },
+    {
+      "id": "pelispedia",
+      "name": "Pelispedia",
+      "description": "Pelispedia (pelispedia.is, Spanish): films and series with Latino, Castellano and subtitled options, TMDB-artwork-confirmed pages; fastream/VOE HLS",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/pelispedia.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "cuevana3",
+      "name": "Cuevana3",
+      "description": "Cuevana3 (cuevana3.eu, Spanish): TMDB-exact films and series with Latino, Castellano and subtitled audio; VOE HLS/MP4 and Streamtape MP4",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/cuevana3.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "es"
+      ]
+    },
+    {
+      "id": "liangzi",
+      "name": "Liangzi",
+      "description": "Liangzi (lzizy, Chinese collection API): TMDB zh-CN title + year matched films and series, own HLS; Western titles carry burned-in Chinese subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/liangzi.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "zh",
+        "en",
+        "ko",
+        "ja"
+      ]
+    },
+    {
+      "id": "baofeng",
+      "name": "Baofeng",
+      "description": "Baofeng (bfzy, Chinese collection API): TMDB zh-CN title + year matched films and series, own HLS; Western titles carry burned-in Chinese subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/baofeng.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "zh",
+        "en",
+        "ko",
+        "ja"
+      ]
+    },
+    {
+      "id": "ikun",
+      "name": "Ikun",
+      "description": "Ikun (ikunzy, Chinese collection API): TMDB zh-CN title + year matched films and series, own HLS; Western titles carry burned-in Chinese subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/ikun.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "zh",
+        "en",
+        "ko",
+        "ja"
+      ]
+    },
+    {
+      "id": "modu",
+      "name": "Modu",
+      "description": "Modu (mdzy, Chinese collection API): TMDB zh-CN title + year matched films and series, own HLS; Western titles carry burned-in Chinese subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/modu.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "zh",
+        "en",
+        "ko",
+        "ja"
       ]
     }
   ]
