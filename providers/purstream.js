@@ -268,7 +268,11 @@ function getStreams(_0x4baaaa, _0x126066, _0x539bb1, _0x523727) {
         });
       } else {
         return fetchMovieSources(_0x2cac7b).then(function (_0x5023fe) {
-          _0x5023fe = _0x5023fe.filter(function (src) { return matchesTmdb(src.url, _0x4baaaa, "movie"); });
+          _0x5023fe = _0x5023fe.filter(function (src) { return matchesTmdb(src.url, _0x4baaaa, "movie") && !/\/S\d+\/E\d+\//i.test(String(src.url || "")); });
+          // A movie "sheet" with dozens of entries is a mismatched series (seen: 96 for Saiyaara).
+          if (_0x5023fe.length > 8) {
+            return [];
+          }
           return normalizeMovieSources(_0x5023fe, _0x558699);
         });
       }
