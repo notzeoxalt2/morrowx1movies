@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.7.21",
+  "version": "1.7.22",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -52,7 +52,7 @@
       "id": "vegamovies",
       "name": "VegaMovies",
       "description": "VegaMovies streaming with high-quality direct links",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "piratezoro9",
       "supportedTypes": [
         "movie",
@@ -167,7 +167,7 @@
       "id": "moviesdrive",
       "name": "MoviesDrive",
       "description": "MoviesDrive - Movies and TV shows with multiple streaming servers",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "PirateZoro9",
       "supportedTypes": [
         "movie",
@@ -191,7 +191,7 @@
       "id": "movies4u",
       "name": "Movies4u",
       "description": "Hollywood, Bollywood movies including web series, & Hindi dubbed movies in HD quality",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "Nuvio Team",
       "supportedTypes": [
         "movie",
@@ -215,7 +215,7 @@
       "id": "movieshunt",
       "name": "≡ƒÄ¼ MoviesHunt",
       "description": "Hollywood & Bollywood Movies in Multi Language",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "piratezoro9",
       "supportedTypes": [
         "movie",
@@ -332,14 +332,14 @@
       "id": "cinefreak",
       "name": "CineFreak",
       "description": "Direct MKV streams from cinefreak.nl",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "author": "piratezoro9",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/cinefreak.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": true,
       "formats": [
         "mkv",
