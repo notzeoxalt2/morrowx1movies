@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -884,6 +884,71 @@
         "ml",
         "kn",
         "hi"
+      ]
+    },
+    {
+      "id": "vidbolt",
+      "name": "VidBolt",
+      "description": "vidbolt.pro TMDB embed: Orion/Callisto/Luna/Vega/Dracula servers, HLS + per-language MP4 (incl. Hindi/Tamil/Telugu), subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vidbolt.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "vidnest",
+      "name": "VidNest",
+      "description": "vidnest.fun TMDB embed (promox API): vidzee/flixhq/rpmvid/allmovies/goodstream servers, up to 4K, multi-language, subtitles",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/vidnest.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4",
+        "mkv"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi"
+      ]
+    },
+    {
+      "id": "xpass",
+      "name": "XPass",
+      "description": "play.xpass.top TMDB embed: VIP/LUL/MOL/WIS/BOX/MEG servers, subtitles from sub.1x2.space",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/xpass.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "en"
       ]
     }
   ]
