@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.14.0",
+  "version": "1.14.1",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -604,7 +604,7 @@
       "id": "hdhub4u-v2",
       "name": "HDHub4u",
       "description": "HDHub4u — HubCloud/HubCDN links (IMDb-matched) for Bollywood, Hindi-dubbed movies and series",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Morrow",
       "supportedTypes": [
         "movie",

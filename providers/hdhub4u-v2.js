@@ -1,5 +1,8 @@
-// HDHub4u (new17.hdhub4u.cl; hdhub4u.hot is only a link page) — HubCloud / HubCDN links for Bollywood, Hindi-dubbed movies and web series.
+// HDHub4u (new17.hdhub4u.cl; hdhub4u.hot is only a link page) — HubCloud / HubCDN / MultiCloudLinks links for Bollywood, Hindi-dubbed movies and web series.
 // Built 2026-12 for Morrow (QuickJS provider runtime).
+// Chain (2026-12): TMDB -> current domain (hdhub4u.hot host API) -> pingora search (IMDb id) -> post ->
+//   quality link: HubCloud/HubDrive/HubCDN directly, or "?id=" redirect (10 s client-side timer, read directly)
+//   -> hblinks page -> HubCloud + MultiCloudLinks /view -> /watch (streamSrc1/2 direct files).
 const PROVIDER = 'HDHub4u';
 
 // ---------------------------------------------------------------------------
@@ -166,18 +169,27 @@ async function checkLink(url, headers, info) {
     };
     // Drive-backed workers.dev mirrors answer HEAD (and tiny ranges) with success even when
     // the file's Drive download quota is exhausted; a 1 MiB range is refused in that case.
-    const headFirst = !/\.workers\.dev\//i.test(url);
-    const probeRange = headFirst ? 'bytes=0-1' : 'bytes=0-1048575';
+    // Presigned S3/R2 links (HubCloud "FSL") are signed for GET only: HEAD answers 403.
+    const presigned = /[?&]X-Amz-Signature=/i.test(url);
+    const headFirst = !/\.workers\.dev\//i.test(url) && !presigned;
+    const probeRange = /\.workers\.dev\//i.test(url) ? 'bytes=0-1048575' : 'bytes=0-1';
     if (headFirst) try {
         const head = await httpFetch(url, { method: 'HEAD', headers: headers || {} }, CHECK_TIMEOUT_MS);
         if (looksLikeVideo(head)) return 'ok';
         if (!head || !head.status) return 'unknown';
-        if (head.status === 403 || head.status === 404 || head.status === 410 || head.status >= 500) return 'dead';
+        if (head.status === 404 || head.status === 410) return 'dead';
+        // 403/405/5xx on HEAD is not conclusive (method-signed URLs, cold workers): try a range GET.
     } catch (e) { return 'unknown'; }
     try {
         const get = await httpFetch(url, { headers: Object.assign({}, headers || {}, { Range: probeRange }) }, CHECK_TIMEOUT_MS);
         if (!get || !get.status) return 'unknown';
-        return looksLikeVideo(get) ? 'ok' : 'dead';
+        if (!looksLikeVideo(get)) return 'dead';
+        if (!/\.workers\.dev\//i.test(url)) return 'ok';
+        // Some over-quota Drive mirrors still serve small closed ranges but refuse the large /
+        // open-ended request ("bytes=0-") a player sends: ask for that with a body-less HEAD.
+        const full = await httpFetch(url, { method: 'HEAD', headers: Object.assign({}, headers || {}, { Range: 'bytes=0-' }) }, CHECK_TIMEOUT_MS);
+        if (!full || !full.status) return 'unknown';
+        return full.status === 401 || full.status === 403 || full.status === 404 || full.status === 410 ? 'dead' : 'ok';
     } catch (e) { return 'unknown'; }
 }
 
@@ -329,9 +341,49 @@ async function resolveFilePage(url, label, referer) {
     return out;
 }
 
+// --- MultiCloudLinks: "/view/<id>" download page -> "/watch/<id>" player page -------
+// The player page has no captcha; its script holds the file URLs directly:
+//   const streamSrc1 = "https://dr1.multidownload.click/d/...&action=watch"
+//   const streamSrc2 = "https://dr1.multidownload.cyou/d/...&action=watch"
+// plus a prepareSrc (&action=prepare) that the page only opens (as an SSE "transfer")
+// after both stream URLs failed, so it is not needed for normal playback.
+async function resolveMultiCloud(url, referer) {
+    let watchUrl = url;
+    if (/\/view\//i.test(url)) {
+        const res = await httpFetch(url, { headers: { Referer: referer || url } }).catch(() => null);
+        if (!res || !res.ok) return [];
+        const viewUrl = res.url || url;
+        const html = await res.text().catch(() => '');
+        const watch = (html.match(/href=['"](https?:\/\/[^'"]*multicloudlinks\.[a-z]+\/watch\/[^'"]+)['"]/i) || [])[1];
+        if (!watch) return [];
+        watchUrl = absUrl(watch, viewUrl);
+        referer = viewUrl;
+    }
+    const res = await httpFetch(watchUrl, { headers: { Referer: referer || watchUrl } }).catch(() => null);
+    if (!res || !res.ok) return [];
+    const pageUrl = res.url || watchUrl;
+    const html = await res.text().catch(() => '');
+    let origin = '';
+    try { origin = new URL(pageUrl).origin; } catch (e) { return []; }
+    const fileName = stripTags((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/\s*-\s*Premium Stream\s*$/i, '');
+    const headers = { Referer: origin + '/', 'User-Agent': UA };
+    const out = [];
+    const seen = {};
+    const re = /const\s+(?:streamSrc\d*|dbStreamSrc)\s*=\s*["'](https?:\/\/[^"']+)["']/g;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+        const u = decodeHtml(m[1]);
+        if (seen[u] || /action=prepare/i.test(u)) continue;
+        seen[u] = true;
+        out.push({ url: u, server: 'MultiCloud', fileName: fileName, size: '', headers: headers });
+    }
+    return out;
+}
+
 // Dispatch any supported host link to its resolver.
 async function resolveHost(url, referer) {
     try {
+        if (/multicloudlinks\.[a-z]+\/(view|watch)\//i.test(url)) return await resolveMultiCloud(url, referer);
         if (/hubcloud\.[a-z]+\/(drive|video)\//i.test(url)) return await resolveHubCloud(url, referer);
         if (/hubdrive\.[a-z]+\/file\//i.test(url)) return await resolveHubDrive(url, referer);
         if (/hubcdn\.[a-z]+\/file\//i.test(url)) return await resolveHubCdn(url);
@@ -444,9 +496,64 @@ async function extractJwEmbed(embedUrl, referer) {
 // "EPiSODE N" blocks; each quality line has HubDrive (-> HubCloud) and HubCDN
 // "Instant" (-> googleusercontent) links.
 // ---------------------------------------------------------------------------
-const SITE_URLS = ['https://new17.hdhub4u.cl'];
+// Known site domains (newest first). The current one is also looked up at run time.
+const KNOWN_SITES = ['https://new17.hdhub4u.cl'];
+// hdhub4u.hot is the official "link page": its script asks these endpoints for
+// {"c": base64(current site URL)} and sends visitors there.
+const LINK_PAGE = 'https://hdhub4u.hot/';
+const HOST_APIS = [
+    'https://h4.suncdn.org/host/',
+    'https://points.topapii.com/host/',
+    'https://ml.theapii.org/host/',
+    'https://dns.pingora.fyi/v2/host'
+];
+const DISCOVERY_TIMEOUT_MS = 5000;
 const SEARCH_URL = 'https://search.pingora.fyi/collections/post/documents/search';
-const MAX_MOVIE_LINKS = 7;
+const MAX_MOVIE_LINKS = 8;
+// Overall budget: link resolution stops waiting after this point so that, with the
+// final link check (~6 s), the provider answers within ~25 s even when hosts hang.
+const RESOLVE_DEADLINE_MS = 17000;
+
+let discoveredSites = null;
+let discoveredAt = 0;
+
+function originOf(u) {
+    try { return /^https?:\/\//i.test(u) ? new URL(u).origin : ''; } catch (e) { return ''; }
+}
+
+async function siteFromHostApi(api) {
+    const d = new Date();
+    const v = d.getFullYear() * 1e6 + (d.getMonth() + 1) * 1e4 + d.getDate() * 100 + d.getHours() + 1;
+    const data = await getJson(api + '?v=' + v, { Referer: LINK_PAGE, Origin: originOf(LINK_PAGE) }, DISCOVERY_TIMEOUT_MS);
+    if (!data || typeof data !== 'object' || !data.c) return '';
+    return originOf(b64decode(String(data.c)).trim());
+}
+
+// Current site origin(s) first, then the known fallbacks. Never throws.
+async function discoverSites() {
+    if (discoveredSites && Date.now() - discoveredAt < 30 * 60 * 1000) return discoveredSites;
+    const found = [];
+    const add = (o) => { if (o && /hdhub4u/i.test(o) && found.indexOf(o) < 0) found.push(o); };
+    try {
+        (await Promise.all(HOST_APIS.map((a) => siteFromHostApi(a).catch(() => '')))).forEach(add);
+        if (!found.length) {
+            // The endpoint list may have changed: read it from the link page itself.
+            const page = await getText(LINK_PAGE, {}, DISCOVERY_TIMEOUT_MS);
+            const apis = [];
+            const re = /atob\(\s*["']([A-Za-z0-9+/=]+)["']\s*\)/g;
+            let m;
+            while ((m = re.exec(page)) !== null) {
+                const s = b64decode(m[1]);
+                if (/^https?:\/\/[^\s"']+\/host\/?$/i.test(s) && HOST_APIS.indexOf(s) < 0) apis.push(s);
+            }
+            (await Promise.all(apis.slice(0, 6).map((a) => siteFromHostApi(a).catch(() => '')))).forEach(add);
+        }
+    } catch (e) { log('domain lookup failed: ' + e.message); }
+    const live = found.length > 0;
+    KNOWN_SITES.forEach(add);
+    if (live) { discoveredSites = found; discoveredAt = Date.now(); }
+    return found;
+}
 
 async function searchPosts(base, query) {
     const url = SEARCH_URL + '?q=' + encodeURIComponent(query) +
@@ -482,20 +589,35 @@ function pickPost(docs, meta, isTv, season) {
     return best;
 }
 
+// Movie posts list one link per quality. Some go straight to HubCloud/HubDrive/HubCDN,
+// newer ones to a "?id=" redirect page (greenmotors, ...) that leads to an hblinks page
+// (HubCloud + MultiCloudLinks mirrors), and "WATCH" goes to a MultiCloudLinks player.
 function movieEntries(html, pageUrl) {
     const out = [];
-    const re = /<a\s[^>]*href="(https?:\/\/(?:hubcloud|hubdrive|hubcdn)\.[a-z]+\/(?:drive|video|file)\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const seen = {};
+    const re = /<a\s[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
     let m;
     while ((m = re.exec(html)) !== null) {
+        const url = decodeHtml(m[1]);
         const label = stripTags(m[2]);
-        if (/\d{3,4}p|4k/i.test(label)) out.push({ label: label, url: decodeHtml(m[1]) });
+        if (seen[url]) continue;
+        const direct = /^https?:\/\/(?:hubcloud|hubdrive|hubcdn)\.[a-z]+\/(?:drive|video|file)\//i.test(url) ||
+            /multicloudlinks\.[a-z]+\/(?:view|watch)\//i.test(url);
+        const redirect = !direct && /[?&]id=[A-Za-z0-9+/=%_-]{20,}/.test(url) && !/hdhub4u\./i.test(url);
+        if (!direct && !redirect) continue;
+        const isWatch = /\bwatch\b|\bplayer\b/i.test(label);
+        if (!/\d{3,4}p|4k/i.test(label) && !isWatch) continue;
+        seen[url] = true;
+        out.push({ label: isWatch ? 'Watch' : label, url: url, redirect: redirect });
     }
     // Prefer one link per quality/size: the page lists x264 and HEVC variants.
     return out.slice(0, MAX_MOVIE_LINKS);
 }
 
-// Older series posts wrap each episode link in a "?id=" redirect page (greenmotors,
-// gadgetsweb, ...) whose s('o','...') value is base64(rot13(base64(base64(json)))).
+// Posts wrap many links in a "?id=" redirect page (greenmotors, gadgetsweb, ...) whose
+// s('o','...') value is base64(rot13(base64(base64(json)))); json = {w: 10, o: base64(target)}.
+// "w" is the 10-second countdown the visitor sees: it is purely client-side (the target
+// is already in the page and opens immediately), so the target is read directly.
 function rot13(s) {
     return String(s || '').replace(/[a-zA-Z]/g, (c) => {
         const code = c.charCodeAt(0) + 13;
@@ -543,54 +665,106 @@ function episodeEntries(html, episode) {
     return out;
 }
 
+const HOST_LINK_RE = /href=["'](https?:\/\/(?:(?:hubcloud|hubdrive|hubcdn)\.[a-z]+\/(?:drive|video|file)\/|[a-z0-9.-]*multicloudlinks\.[a-z]+\/(?:view|watch)\/)[^"']+)["']/gi;
+
+function isHostLink(url) {
+    return /^https?:\/\/(?:(?:hubcloud|hubdrive|hubcdn)\.[a-z]+\/(?:drive|video|file)\/|[a-z0-9.-]*multicloudlinks\.[a-z]+\/(?:view|watch)\/)/i.test(url);
+}
+
+// Turns one post entry into resolvable host links: follows the "?id=" redirect page and
+// expands an hblinks "archives" page into its mirrors. Never throws.
+async function expandEntry(e, pageUrl) {
+    try {
+        let url = e.url;
+        if (e.redirect) url = await decodeRedirect(url);
+        if (!/^https?:\/\//i.test(url)) return [];
+        if (isHostLink(url)) return [Object.assign({}, e, { url: url })];
+        const page = await getText(url, { Referer: pageUrl });
+        const seen = {};
+        const links = [];
+        let m;
+        HOST_LINK_RE.lastIndex = 0;
+        while ((m = HOST_LINK_RE.exec(page)) !== null) {
+            const u = decodeHtml(m[1]);
+            if (seen[u] || /hubdrive\./i.test(u)) continue; // HubDrive only repeats the HubCloud file
+            seen[u] = true;
+            links.push(u);
+        }
+        return links.slice(0, 6).map((u) => ({ label: e.label, quality: e.quality || 'Unknown', url: u }));
+    } catch (err) {
+        return [];
+    }
+}
+
+// Fetches the post page from the current domain, falling back to the other known ones.
+async function fetchPost(permalink, bases) {
+    let path = permalink;
+    const own = originOf(permalink);
+    try { if (own) { const u = new URL(permalink); path = u.pathname + u.search; } } catch (e) {}
+    const tries = bases.slice();
+    if (own && tries.indexOf(own) < 0) tries.push(own);
+    for (const b of tries.slice(0, 3)) {
+        const pageUrl = absUrl(path, b);
+        const html = await getText(pageUrl, { Referer: b + '/' });
+        if (html && /<a\s/i.test(html)) return { pageUrl: pageUrl, html: html };
+    }
+    return null;
+}
+
 async function getStreams(tmdbId, mediaType, season, episode) {
     const isTv = mediaType === 'tv' || mediaType === 'series';
     if (!isTv && mediaType !== 'movie') return [];
+    const started = Date.now();
     try {
+        const sitesP = discoverSites().catch(() => KNOWN_SITES.slice());
         const meta = await getTmdb(tmdbId, isTv ? 'tv' : 'movie');
         if (!meta) return [];
-        let post = null;
-        let base = SITE_URLS[0];
-        for (const b of SITE_URLS) {
-            const queries = [];
-            if (meta.imdbId) queries.push(meta.imdbId);
-            queries.push(isTv ? meta.title + ' season ' + season : meta.title);
-            const results = await Promise.all(queries.map((q) => searchPosts(b, q)));
-            post = pickPost([].concat.apply([], results), meta, isTv, season);
-            if (post) { base = b; break; }
-        }
+        const bases = await sitesP;
+        const base = bases[0] || KNOWN_SITES[0];
+        const queries = [];
+        if (meta.imdbId) queries.push(meta.imdbId);
+        queries.push(isTv ? meta.title + ' season ' + season : meta.title);
+        const results = await Promise.all(queries.map((q) => searchPosts(base, q).catch(() => [])));
+        const post = pickPost([].concat.apply([], results), meta, isTv, season);
         if (!post) { log('no match for ' + meta.title); return []; }
-        const pageUrl = absUrl(post.url, base);
+        const page = await fetchPost(post.url, bases);
+        if (!page) { log('post page unreachable ' + post.url); return []; }
+        const pageUrl = page.pageUrl;
+        const html = page.html;
         log('post ' + pageUrl);
-        const html = await getText(pageUrl, { Referer: base + '/' });
         let entries = isTv ? episodeEntries(html, episode) : movieEntries(html, pageUrl);
-        if (isTv && !entries.length) {
-            entries = shortEpisodeEntries(html, episode);
-            const targets = await Promise.all(entries.map((e) => e.redirect ? decodeRedirect(e.url) : e.url));
-            entries = entries.map((e, i) => Object.assign(e, { url: targets[i] })).filter((e) => /^https?:/.test(e.url));
-            // The redirect may land on an hblinks "archives" page listing the episode's mirrors.
-            const expanded = await Promise.all(entries.map(async (e) => {
-                if (/hub(cloud|drive|cdn)\./i.test(e.url)) return [e];
-                const page = await getText(e.url, { Referer: pageUrl });
-                const hubs = page.match(/href="https?:\/\/(?:hubcloud|hubdrive|hubcdn)\.[a-z]+\/(?:drive|video|file)\/[^"]+"/gi) || [];
-                const seen = {};
-                return hubs.map((h) => decodeHtml(h.slice(6, -1))).filter((u) => !seen[u] && (seen[u] = true))
-                    .filter((u) => !/hubdrive\./i.test(u)) // HubDrive only repeats the HubCloud file
-                    .slice(0, 6).map((u) => ({ label: e.label, quality: 'Unknown', url: u }));
+        if (isTv && !entries.length) entries = shortEpisodeEntries(html, episode);
+
+        // Resolve everything in parallel; whatever is ready by the deadline is used.
+        const cands = [];
+        let pending = 0;
+        const tasks = entries.map(async (e) => {
+            const links = (e.redirect || !isHostLink(e.url)) ? await expandEntry(e, pageUrl) : [e];
+            pending += links.length;
+            await Promise.all(links.map(async (l) => {
+                const list = await resolveHost(l.url, pageUrl).catch(() => []);
+                (list || []).forEach((r) => cands.push(Object.assign(r, {
+                    label: l.label, langHint: post.title, quality: parseQuality((r.fileName || '') + ' ' + l.label)
+                })));
             }));
-            entries = [].concat.apply([], expanded);
-        }
-        log('entries ' + entries.length);
-        const resolved = await Promise.all(entries.map((e) => resolveHost(e.url, pageUrl).then((list) =>
-            list.map((r) => Object.assign(r, { label: e.label, langHint: post.title, quality: parseQuality(r.fileName + ' ' + e.label) })))));
-        let cands = [].concat.apply([], resolved);
+        });
+        const wait = Math.max(3000, RESOLVE_DEADLINE_MS - (Date.now() - started));
+        let timedOut = false;
+        let timer;
+        await Promise.race([
+            Promise.all(tasks.map((t) => t.catch(() => null))),
+            new Promise((resolve) => { timer = setTimeout(() => { timedOut = true; resolve(); }, wait); })
+        ]);
+        clearTimeout(timer);
+        log('entries ' + entries.length + ', host links ' + pending + (timedOut ? ' (deadline reached, using partial results)' : ''));
+        let list = cands.slice();
         if (isTv) {
             const want = new RegExp('S0*' + season + '\\s*E0*' + episode + '(?!\\d)|E(?:P|pisode)?\\s*0*' + episode + '(?!\\d)', 'i');
-            cands = cands.filter((c) => !c.fileName || want.test(c.fileName));
+            list = list.filter((c) => !c.fileName || want.test(c.fileName));
         }
-        return finalizeStreams(cands, meta);
+        return await finalizeStreams(list, meta);
     } catch (e) {
-        log('error ' + e.message);
+        log('error ' + (e && e.message));
         return [];
     }
 }
