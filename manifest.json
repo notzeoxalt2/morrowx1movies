@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -1108,6 +1108,50 @@
         "hi",
         "ta",
         "te"
+      ]
+    },
+    {
+      "id": "nxsha",
+      "name": "Nxsha",
+      "description": "nxsha.space multi-server API: Nitro, AwsPly, CastVid, StreamFlix, 4KHDHub and MoviesDrive files with Hindi/English/Tamil/Telugu audio, 2160p when available; every link checked",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/nxsha.js",
+      "enabled": true,
+      "formats": [
+        "m3u8",
+        "mkv",
+        "mp4"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi",
+        "ta",
+        "te"
+      ]
+    },
+    {
+      "id": "q62",
+      "name": "Q62",
+      "description": "q62flix.ws self-hosted HLS: multi-audio releases (often incl. Hindi) with subtitles in the playlist; partial encodes dropped by runtime check. Smaller catalogue",
+      "version": "1.0.0",
+      "author": "Morrow",
+      "supportedTypes": [
+        "movie",
+        "tv"
+      ],
+      "filename": "providers/q62.js",
+      "enabled": true,
+      "formats": [
+        "m3u8"
+      ],
+      "contentLanguage": [
+        "en",
+        "hi"
       ]
     }
   ]
