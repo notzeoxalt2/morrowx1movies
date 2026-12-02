@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.12.3",
+  "version": "1.12.4",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -499,15 +499,15 @@
     {
       "id": "netmirror",
       "name": "NetMirror",
-      "description": "NetMirror with exact title/year identity plus season and episode selection.",
-      "version": "1.6.7",
+      "description": "NetMirror (Netflix/Prime/Hotstar). Full streams need your own NetMirror login in this provider's settings; without it only previews exist and nothing is listed.",
+      "version": "1.6.8",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",
         "tv"
       ],
       "filename": "providers/netmirror.js",
-      "enabled": false,
+      "enabled": true,
       "hasSettings": true,
       "formats": [
         "mp4",

@@ -327,6 +327,12 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
         return null;
       targetId = postData.main_id || contentId;
     }
+    // With the user's own NetMirror login (provider setting), Netflix titles play in full
+    // through the website flow; without it the API only serves 10-minute previews.
+    if (platform.ott === "nf" && netMirrorAccount()) {
+      const accountStreams = yield netMirrorAccountStreams(targetId, title, mediaType, season, episode);
+      if (accountStreams && accountStreams.length) return accountStreams;
+    }
     const playerUrl = `${apiBase}/newtv/player.php?id=${targetId}`;
     const playerResp = yield fetch(playerUrl, {
       headers: buildNewTvHeaders(platform.ott, { "Usertoken": "" })
@@ -420,7 +426,108 @@ function fetchEpisodesPage(contentId, seasonId, page, seasonNumber, platform, ap
     return episodes;
   });
 }
-module.exports = { getStreams, selectNetMirrorSearchResult };
+
+// ---- NetMirror account (user-supplied login; never stored in this repository) ----
+var NETMIRROR_WEB = "https://net11.cc";
+var NETMIRROR_PLAYER = "https://net52.cc";
+var NETMIRROR_WEB_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// Accepts {userToken, tHashP}, a "name=value; name=value" cookie string, or the browser
+// cookie-export JSON array, in the "cookies" setting.
+function netMirrorAccount() {
+  const settings = (typeof globalThis !== "undefined" && globalThis.SCRAPER_SETTINGS) || {};
+  let userToken = settings.userToken || settings.user_token || "";
+  let tHash = settings.tHashP || settings.t_hash_p || "";
+  const raw = settings.cookies || settings.cookie || "";
+  if (raw && (!userToken || !tHash)) {
+    try {
+      const list = typeof raw === "string" && raw.trim().startsWith("[") ? JSON.parse(raw) : Array.isArray(raw) ? raw : null;
+      if (list) {
+        list.forEach((c) => {
+          if (c && c.name === "user_token") userToken = userToken || c.value;
+          if (c && c.name === "t_hash_p") tHash = tHash || c.value;
+        });
+      } else {
+        String(raw).split(/;\s*/).forEach((part) => {
+          const i = part.indexOf("=");
+          if (i <= 0) return;
+          const k = part.slice(0, i).trim(), v = part.slice(i + 1).trim();
+          if (k === "user_token") userToken = userToken || v;
+          if (k === "t_hash_p") tHash = tHash || v;
+        });
+      }
+    } catch (e) {}
+  }
+  if (settings.webBase) NETMIRROR_WEB = String(settings.webBase).replace(/\/$/, "");
+  if (settings.playerBase) NETMIRROR_PLAYER = String(settings.playerBase).replace(/\/$/, "");
+  return userToken && tHash ? { userToken: String(userToken).trim(), tHash: String(tHash).trim() } : null;
+}
+function netMirrorAccountStreams(targetId, title, mediaType, season, episode) {
+  return __async(this, null, function* () {
+    const account = netMirrorAccount();
+    if (!account) return [];
+    const cookie = `t_hash_p=${account.tHash}; user_token=${account.userToken}`;
+    const base = { "User-Agent": NETMIRROR_WEB_UA, Cookie: cookie };
+    try {
+      const play = yield fetch(`${NETMIRROR_WEB}/play.php`, {
+        method: "POST",
+        headers: __spreadValues(__spreadValues({}, base), { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest", Referer: `${NETMIRROR_WEB}/home` }),
+        body: "id=" + encodeURIComponent(targetId),
+        timeoutMs: 10000
+      });
+      const playText = yield play.text();
+      if (play.status === 429 || /too many requests|stop abuse/i.test(playText)) throw netMirrorRateLimited();
+      const h = (JSON.parse(playText) || {}).h || "";
+      if (!h || /in=unknown/i.test(h)) {
+        console.log("[NetMirror] Account login not accepted (expired cookies?)");
+        return [];
+      }
+      const frame = yield fetch(`${NETMIRROR_PLAYER}/play.php?id=${encodeURIComponent(targetId)}&${h}`, { headers: __spreadValues(__spreadValues({}, base), { Referer: `${NETMIRROR_WEB}/` }), timeoutMs: 10000 });
+      const page = yield frame.text();
+      const attr = (name) => (page.match(new RegExp(name + '="([^"]*)"')) || [])[1] || "";
+      const dataH = attr("data-h"), dataTime = attr("data-time") || String(Math.floor(Date.now() / 1000));
+      const dataTitle = attr("data-title") || title;
+      if (!dataH) return [];
+      const listRes = yield fetch(`${NETMIRROR_PLAYER}/playlist.php?id=${encodeURIComponent(targetId)}&t=${encodeURIComponent(dataTitle)}&tm=${dataTime}&h=${encodeURIComponent(dataH)}`, {
+        headers: __spreadValues(__spreadValues({}, base), { Referer: `${NETMIRROR_PLAYER}/play.php?id=${targetId}` }),
+        timeoutMs: 10000
+      });
+      const listText = yield listRes.text();
+      if (listRes.status === 429 || /too many requests|stop abuse/i.test(listText)) throw netMirrorRateLimited();
+      const list = JSON.parse(listText);
+      const item = Array.isArray(list) ? list[0] : list;
+      const sources = (item && item.sources) || [];
+      const tracks = ((item && item.tracks) || []).filter((t) => t && t.file && /captions|subtitles/i.test(t.kind || "captions"));
+      const headers = { Referer: `${NETMIRROR_PLAYER}/`, Origin: NETMIRROR_PLAYER, "User-Agent": NETMIRROR_WEB_UA };
+      const subtitles = tracks.map((t) => ({ url: new URL(String(t.file).replace(/\\\//g, "/"), NETMIRROR_PLAYER + "/").toString(), language: t.language || t.label || "en", name: t.label || "Subtitle", headers }));
+      const streamTitle = mediaType === "tv" ? title + " S" + String(season).padStart(2, "0") + "E" + String(episode).padStart(2, "0") : title;
+      const out = sources
+        .filter((src) => src && src.file && !/in=unknown/i.test(src.file))
+        .slice(0, 1) // the first source is the full master playlist (all qualities + audio tracks)
+        .map((src) => ({
+          name: "NetMirror (Netflix · account)",
+          title: streamTitle + " · " + (src.label || "Auto"),
+          url: new URL(String(src.file).replace(/\\\//g, "/"), NETMIRROR_PLAYER + "/").toString(),
+          quality: /full hd|1080/i.test(src.label || "") ? "1080p" : "Auto",
+          headers,
+          subtitles
+        }));
+      return out;
+    } catch (e) {
+      if (e && e.netMirrorRateLimited) throw e;
+      console.log("[NetMirror] Account path failed: " + (e && e.message));
+      return [];
+    }
+  });
+}
+function onSettings() {
+  return [{
+    type: "text",
+    key: "cookies",
+    label: "NetMirror login (paste your net11.cc cookies: t_hash_p and user_token, or the cookie-export JSON)",
+    default: ""
+  }];
+}
+module.exports = { getStreams, selectNetMirrorSearchResult, onSettings };
 
 // --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
 // Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
