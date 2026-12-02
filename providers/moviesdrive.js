@@ -432,6 +432,11 @@ function resolveHubcloud(_0x38c6c1, _0x2f73f6, _0x52e29f) {
       return [];
     }
     var _0x466e8b = yield extractHubcloudLinks(_0x23b14f, _0x2f73f6, _0x52e29f);
+    // Keep the release file name (it states the audio, e.g. "[Hindi + English]").
+    var fileName = ((_0x23b14f.match(/<div[^>]*class="[^"]*card-header[^"]*"[^>]*>([\s\S]*?)<\/div>/i) || [])[1] || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (fileName) {
+      _0x466e8b.forEach(function (link) { link.file = fileName; });
+    }
     return _0x466e8b;
   });
 }
@@ -698,7 +703,7 @@ function getStreams(_0x422544, _0x22e02e, _0x23bfb7, _0x452dc8) {
         var _0x33e317 = _0x15c9cb + " - " + PROVIDER_NAME;
         _0x547bcd.push({
           name: _0x33e317,
-          title: "Auto",
+          title: _0x45713d.file || "Auto",
           url: _0x45713d.url,
           quality: _0x45713d.quality,
           size: "(" + _0x45713d.type + ")" + _0x50ca8b,
@@ -749,3 +754,40 @@ if (typeof module !== "undefined" && module.exports) {
 } else {
   global.getStreams = getStreams;
 }
+// --- Morrow: Hindi audio label (shared snippet, keep identical across providers) ---
+// Puts "(Hindi)" at the front of every stream whose name/title/language says it carries
+// Hindi audio, so viewers can spot Hindi links without trying each one.
+(function () {
+  var HINDI_RE = /\bhindi\b|\bhin\b|\[\s*hi\s*\]|\(\s*hi\s*\)|🇮🇳|हिन्दी|हिंदी/i;
+  function isHindi(stream) {
+    if (!stream || typeof stream !== "object") return false;
+    var lang = String(stream.language || "").toLowerCase();
+    if (lang === "hi" || lang === "hin" || lang.indexOf("hindi") !== -1) return true;
+    return HINDI_RE.test(String(stream.name || "") + " " + String(stream.title || "") + " " + String(stream.description || ""));
+  }
+  function tag(list) {
+    if (!Array.isArray(list)) return list;
+    list.forEach(function (stream) {
+      if (!isHindi(stream)) return;
+      var name = String(stream.name || "");
+      if (/^[​‌‍﻿]*\(Hindi\)/.test(name)) return;
+      // Keep any leading zero-width sort tag in front.
+      stream.name = name.replace(/^([​‌‍﻿]*)/, "$1(Hindi) ");
+      if (!stream.language) stream.language = "hi";
+    });
+    return list;
+  }
+  function wrap(fn) {
+    if (typeof fn !== "function" || fn.__morrowHindi) return fn;
+    var wrapped = function () {
+      return Promise.resolve(fn.apply(this, arguments)).then(tag);
+    };
+    wrapped.__morrowHindi = true;
+    return wrapped;
+  }
+  if (typeof module !== "undefined" && module.exports && typeof module.exports.getStreams === "function") {
+    module.exports.getStreams = wrap(module.exports.getStreams);
+  }
+  var g = typeof globalThis !== "undefined" ? globalThis : typeof global !== "undefined" ? global : null;
+  if (g && typeof g.getStreams === "function") g.getStreams = wrap(g.getStreams);
+})();
