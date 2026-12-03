@@ -901,7 +901,11 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
       // Unchecked Worker mirrors are mostly over their Drive quota (403 on the first real read):
       // they are listed only when no link could be verified.
       const anyOk = checks.indexOf("ok") !== -1;
-      const live = _0x5e6439.filter((item) => item.check !== "dead" && !(anyOk && item.check !== "ok" && /\.workers\.dev\//i.test(item.url)));
+      const live0 = _0x5e6439.filter((item) => item.check !== "dead" && !(anyOk && item.check !== "ok" && /\.workers\.dev\//i.test(item.url)));
+      // Same file (quality + size) on a seekable host: drop the Google 10Gbps copy, which can't seek.
+      const fileKey = (item) => String(item.quality || "") + "|" + String(item.size || "").replace(/\s+/g, "").toUpperCase();
+      const seekableKeys = new Set(live0.filter((item) => !/googleusercontent\.com\//i.test(item.url) && (item.check === "ok" || item.server === "R2")).map(fileKey));
+      const live = live0.filter((item) => !(/googleusercontent\.com\//i.test(item.url) && seekableKeys.has(fileKey(item))));
       console.log("[" + PROVIDER_NAME + "] Link check: " + checks.filter((c) => c === "ok").length + " working, " + checks.filter((c) => c === "unknown").length + " unverified, " + checks.filter((c) => c === "dead").length + " dead of " + _0x5e6439.length + " after " + (Date.now() - PROVIDER_START) + " ms");
       for (let _0x47c1f0 = 0; _0x47c1f0 < live.length; _0x47c1f0++) {
         const _0x54b73a = live[_0x47c1f0];
