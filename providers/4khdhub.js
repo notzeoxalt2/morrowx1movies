@@ -614,7 +614,8 @@ function checkLink(url, headers) {
       if (Date.now() - PROVIDER_START > CHECK_DEADLINE_MS) return "unknown";
       // Worker mirrors (*.workers.dev) can answer HEAD 200 yet refuse the ranged reads a player
       // makes (403 on over-quota files). Test them with a small mid-file ranged GET instead.
-      if (/\.workers\.dev\//i.test(url)) {
+      // R2 presigned links are signed for GET only (HEAD answers 403), so they get the same ranged GET.
+      if (/\.workers\.dev\/|\.r2\.cloudflarestorage\.com\//i.test(url)) {
         const probe = yield hedged(() => fetchWithTimeout(url, { headers: Object.assign({}, headers, { Range: "bytes=1048576-1048577" }) }, CHECK_TIMEOUT_MS), [0]);
         if (!probe || !probe.status) return "unknown";
         if (probe.status === 206 && looksLikeVideo(probe)) return "ok";
@@ -674,7 +675,7 @@ function extractHubCloud(_0x59ad34, _0x226bb1) {
           title: _0x40e73e,
           quality: _0x4d7da4,
           size: _0x20594d,
-          server: "Worker"
+          server: /\.r2\.cloudflarestorage\.com\//i.test(_0x11b500) ? "R2" : "Worker"
         });
       });
       const resolved = yield Promise.all(tenGbps.slice(0, 2).map(resolveTenGbps));
