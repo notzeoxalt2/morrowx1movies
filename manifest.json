@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.22.3",
+  "version": "1.23.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -25,6 +25,9 @@
       "contentLanguage": [
         "en",
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -95,6 +98,9 @@
       "logo": "https://i.postimg.cc/RZRHQd75/vidlink.png",
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -166,6 +172,9 @@
         "en",
         "hi",
         "ta"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -188,6 +197,9 @@
       "contentLanguage": [
         "hi",
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -212,6 +224,9 @@
         "hi",
         "ta",
         "te"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -237,6 +252,9 @@
         "ch",
         "ja",
         "th"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -259,6 +277,9 @@
       "logo": "https://i.postimg.cc/0NvGzFyK/castle.png",
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -307,6 +328,9 @@
       "contentLanguage": [
         "en",
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -405,6 +429,9 @@
       "contentLanguage": [
         "en",
         "fr"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -474,7 +501,10 @@
       ],
       "version": "1.0.4",
       "description": "Actual CinemaBZ public servers; exact TMDB movie/season/episode queries. Selected Reacher S1E1/S2E1 and Fight Club decoded through Morrow.",
-      "logo": "https://cinema.army/favicon.ico"
+      "logo": "https://cinema.army/favicon.ico",
+      "tags": [
+        "cartoon"
+      ]
     },
     {
       "id": "streamingunity",
@@ -494,6 +524,9 @@
       "contentLanguage": [
         "it",
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -515,6 +548,9 @@
       "contentLanguage": [
         "hi",
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -534,6 +570,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -555,6 +594,9 @@
         "en",
         "hi",
         "ta"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -579,6 +621,9 @@
         "de",
         "fr",
         "es"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -599,6 +644,9 @@
       ],
       "contentLanguage": [
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -619,6 +667,9 @@
       ],
       "contentLanguage": [
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -640,6 +691,9 @@
       "contentLanguage": [
         "hi",
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -769,6 +823,9 @@
       "contentLanguage": [
         "en",
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -789,6 +846,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -897,6 +957,9 @@
         "ru",
         "es",
         "pt"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -918,6 +981,9 @@
       "contentLanguage": [
         "fr",
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -938,6 +1004,9 @@
       ],
       "contentLanguage": [
         "de"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1034,6 +1103,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1053,6 +1125,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1091,6 +1166,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1111,6 +1189,9 @@
       "contentLanguage": [
         "en",
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1156,6 +1237,9 @@
         "hi",
         "ta",
         "te"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1197,6 +1281,9 @@
         "en",
         "hi",
         "und"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1218,6 +1305,9 @@
       "contentLanguage": [
         "en",
         "hi"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1239,6 +1329,9 @@
         "en",
         "hi",
         "und"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1258,6 +1351,9 @@
       ],
       "contentLanguage": [
         "en"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1363,6 +1459,9 @@
         "vi",
         "ko",
         "zh"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1403,6 +1502,9 @@
       ],
       "contentLanguage": [
         "es"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1443,6 +1545,9 @@
       ],
       "contentLanguage": [
         "es"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1485,6 +1590,9 @@
         "en",
         "ko",
         "ja"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1507,6 +1615,9 @@
         "en",
         "ko",
         "ja"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
@@ -1529,6 +1640,9 @@
         "en",
         "ko",
         "ja"
+      ],
+      "tags": [
+        "cartoon"
       ]
     },
     {
