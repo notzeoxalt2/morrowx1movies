@@ -3,10 +3,12 @@
 //
 // Flow: /search/<q>/ -> post page. Download buttons carry a `data-linkid` that the site
 // POSTs to /wp-admin/admin-ajax.php (action=dh_open_link); the 302 reply's `u=` query is
-// the base64 of the real destination. The "DiRECT/FAST" buttons point at links.linkshub.fun
-// (an ad-shortener) and are dropped; the "watch" button points at the site's own
-// earnvids-style stream host dhubstream.lol/file/<code>, whose packed JWPlayer carries a
-// master.m3u8 on acek-cdn plus Hindi/English subtitle tracks. Only live playlists are kept.
+// the base64 of the real destination. Kept destinations: "G Drive Link" -> DriveHub file page
+// -> its plain HubCloud link -> worker/10Gbps/Pixeldrain files; direct HubCloud links; and
+// the site's earnvids-style stream host dhubstream.lol/file/<code> (packed JWPlayer ->
+// master.m3u8 + subtitle tracks). Dropped, never opened: links.linkshub.fun (ad-shortener),
+// the timer-gated "Direct Link (Fast)" file pages and other link lockers.
+// (2026-12, v1.0.3: Watch buttons moved to the shortener; DriveHub/HubCloud added.)
 // --- Morrow: hedged fetch (shared snippet, keep identical across providers) ---
 // The app runs ~50 providers at once, so extra connections congest the user's line.
 // Only TMDB is hedged: a second attempt goes to api.tmdb.org if the first has not answered
@@ -85,6 +87,7 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const TMDB_KEY_FALLBACK = '439c478a771f35c05022f9feabcca01c';
 const REQUEST_TIMEOUT_MS = 10000;
 const CHECK_TIMEOUT_MS = 7000;
+const LINK_TIMEOUT_MS = 3000;
 
 function log(msg) { try { console.log('[' + PROVIDER + '] ' + msg); } catch (e) {} }
 
@@ -217,14 +220,16 @@ function unpackPacked(html) {
 
 // ---------------------------------------------------------------------------
 // Resolve the admin-ajax token into the real destination URL (no shortener hop).
-async function resolveLinkId(linkid) {
+async function resolveLinkId(linkid, retried) {
     try {
         const body = 'action=dh_open_link&linkid=' + encodeURIComponent(linkid);
         const res = await httpFetch(SITE + '/wp-admin/admin-ajax.php', {
             method: 'POST', redirect: 'manual',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded', Referer: SITE + '/' },
             body
-        }, CHECK_TIMEOUT_MS);
+        }, LINK_TIMEOUT_MS);
+        // The site sometimes leaves one of a burst of calls unanswered: send it once more.
+        if ((!res || !res.status) && !retried) return resolveLinkId(linkid, true);
         const loc = res && res.headers && res.headers.get && res.headers.get('location');
         if (!loc) return '';
         const u = loc.match(/[?&]u=([^&]+)/);
@@ -233,7 +238,16 @@ async function resolveLinkId(linkid) {
         try { raw = decodeURIComponent(raw); } catch (e) {}
         const url = b64decode(raw);
         return /^https?:\/\//.test(url) ? url : '';
-    } catch (e) { return ''; }
+    } catch (e) { return retried ? '' : resolveLinkId(linkid, true); }
+}
+
+// Runs fn over items with at most `limit` calls in flight (the site stalls big bursts of ajax calls).
+async function mapLimit(items, limit, fn) {
+    const out = new Array(items.length);
+    let next = 0;
+    async function worker() { while (next < items.length) { const i = next++; out[i] = await fn(items[i]); } }
+    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+    return out;
 }
 
 // dhubstream.lol/file/<code> (earnvids clone): packed JWPlayer -> links.hls2 (m3u8) + vtt tracks.
@@ -247,14 +261,15 @@ async function resolveDhubStream(url) {
     if (links) {
         try {
             const obj = JSON.parse(links[1]);
-            m3u8 = obj.hls4 || obj.hls3 || obj.hls2 || '';
+            // hls2 is the .m3u8 master; hls3/hls4 are master.txt mirrors on other CDNs.
+            m3u8 = obj.hls2 || obj.hls4 || obj.hls3 || '';
         } catch (e) {}
     }
     if (!m3u8) {
         const f = combined.match(/file\s*:\s*["']([^"']+\.m3u8[^"']*)["']/);
         if (f) m3u8 = f[1];
     }
-    if (!m3u8 || !/\.m3u8/.test(m3u8)) return null;
+    if (!m3u8 || !/\.m3u8|master\.txt/.test(m3u8)) return null;
     let origin = 'https://dhubstream.lol';
     try { origin = new URL(url).origin; } catch (e) {}
     const headers = { Referer: origin + '/', Origin: origin, 'User-Agent': UA };
@@ -271,19 +286,125 @@ async function resolveDhubStream(url) {
     return { url: absUrl(m3u8, origin), headers, subtitles, title };
 }
 
+// --- File hosts behind the download buttons ------------------------------------
+// DriveHub (drivehub.*/file/<n>) pages carry a plain link to the same file on HubCloud.
+// HubCloud: drive page -> gamerxyt hubcloud.php -> "Download File" (direct worker mirror),
+// "Server : 10Gbps" (redirects to a generated Google file) and Pixeldrain buttons.
+function parseSize(s) {
+    const m = String(s || '').match(/(\d+(?:\.\d+)?)\s*(GB|MB)/i);
+    return m ? m[1] + ' ' + m[2].toUpperCase() : '';
+}
+
+async function redirectTarget(url, headers, timeoutMs) {
+    try {
+        const res = await httpFetch(url, { redirect: 'manual', headers: headers || {} }, timeoutMs || CHECK_TIMEOUT_MS);
+        const loc = res && res.headers && res.headers.get && res.headers.get('location');
+        return loc ? new URL(loc, url).toString() : '';
+    } catch (e) { return ''; }
+}
+
+function isDirectHost(url) {
+    return /(\.r2\.cloudflarestorage\.com|\.r2\.dev|\.workers\.dev|googleusercontent\.com|pixeldrain\.[a-z]+\/api\/file)/i.test(url);
+}
+
+async function resolvePixeldrain(href) {
+    const m = String(href).match(/pixeldrain\.[a-z]+\/(?:u|api\/file)\/([A-Za-z0-9]+)/i);
+    if (!m) return null;
+    const info = await getJson('https://pixeldrain.dev/api/file/' + m[1] + '/info', {}, 5000);
+    if (!info || !info.id) return null;
+    return { url: 'https://pixeldrain.dev/api/file/' + m[1] + '?download', server: 'Pixeldrain', fileName: info.name || '', size: info.size ? (info.size / 1073741824).toFixed(2) + ' GB' : '' };
+}
+
+// "10Gbps": two or three redirects end in a ?link=<googleusercontent> URL. Capped at 4 s.
+async function resolveTenGbps(url) {
+    const walk = (async () => {
+        let current = url;
+        for (let hop = 0; hop < 5; hop++) {
+            const next = await redirectTarget(current, { Referer: 'https://hubcloud.mov/' }, 4000);
+            if (!next) break;
+            const m = next.match(/[?&](?:link|url)=([^&]+)/);
+            if (m) {
+                let direct = m[1];
+                try { direct = decodeURIComponent(direct); } catch (e) {}
+                if (/^https?:\/\//.test(direct)) return direct;
+            }
+            if (/googleusercontent\.com/i.test(next)) return next;
+            current = next;
+        }
+        return null;
+    })();
+    let timer;
+    return Promise.race([walk, new Promise((resolve) => { timer = setTimeout(() => resolve(null), 4000); })])
+        .finally(() => clearTimeout(timer));
+}
+
+async function resolveHubCloud(url, referer, nameHint) {
+    const page = await getText(url, { Referer: referer || url }, 8000);
+    if (!page) return [];
+    let next = (page.match(/var\s+url\s*=\s*['"]([^'"]+)['"]/) || [])[1] ||
+        (page.match(/href="(https?:\/\/[^"]*hubcloud\.php\?[^"]+)"/) || [])[1] || '';
+    let html = page;
+    if (next) {
+        next = absUrl(next, url);
+        html = await getText(next, { Referer: url }, 8000);
+        if (!html) return [];
+    }
+    const fileName = stripTags((html.match(/<div[^>]*class="[^"]*card-header[^"]*"[^>]*>([\s\S]*?)<\/div>/i) || [])[1] || '') || nameHint ||
+        stripTags((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '');
+    const size = parseSize((html.match(/id="size"[^>]*>([^<]*)/i) || [])[1] || '') || parseSize(html.match(/Download File \[[^\]]+\]/i));
+    const out = [];
+    const pending = [];
+    const re = /<a\s[^>]*href="(https?:\/\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const seen = {};
+    let m;
+    while ((m = re.exec(html)) !== null) {
+        const href = decodeHtml(m[1]);
+        const text = stripTags(m[2]).toLowerCase();
+        if (seen[href] || /\/tg\/go|telegram|hbplay|\.zip(\?|$)/i.test(href + ' ' + text)) continue;
+        seen[href] = true;
+        if (/pixeldrain\./i.test(href)) {
+            pending.push(resolvePixeldrain(href).then((r) => { if (r) out.push(Object.assign(r, { fileName: fileName || r.fileName, size: size || r.size })); }));
+        } else if (/10gbps/.test(text) || /^https?:\/\/(pixel|gpdl\d*|fsl|10gbps)\.hubcloud\./i.test(href)) {
+            pending.push(resolveTenGbps(href).then((u) => { if (u) out.push({ url: u, server: '10Gbps', fileName: fileName, size: size }); }));
+        } else if (/(fsl|server|download)/.test(text) && isDirectHost(href)) {
+            out.push({ url: href, server: /fslv2/.test(text) ? 'FSLv2' : /fsl/.test(text) ? 'FSL' : 'Direct', fileName: fileName, size: size });
+        }
+    }
+    if (pending.length) await Promise.all(pending);
+    return out;
+}
+
+async function resolveDriveHub(url) {
+    const html = await getText(url, { Referer: SITE + '/' }, 8000);
+    const hub = (html.match(/href="(https?:\/\/hubcloud\.[a-z]+\/(?:drive|video)\/[^"]+)"/i) || [])[1];
+    const name = stripTags((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/^DriveHub\s*\|\s*/i, '');
+    return hub ? resolveHubCloud(hub, url, name) : [];
+}
+
 async function postStreams(postUrl, meta, isTv, season, episode) {
     const html = await getText(postUrl, { Referer: SITE + '/' });
     if (!html) return [];
+    // Buttons: "Watch Online" (own HLS host or shortener), "Direct Link (Fast)" (timer-gated
+    // file page or HubCloud), "G Drive Link" (DriveHub). "G Drive & Direct Link" and
+    // "Single Download Links" are link packs behind the linkshub.fun shortener: not opened.
     const ids = [];
-    const re = /data-linkid="([^"]+)"/g;
+    const re = /data-linkid="([^"]+)"[^>]*>([^<]*)/g;
     let m;
-    while ((m = re.exec(html)) !== null) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+    while ((m = re.exec(html)) !== null) {
+        const text = decodeHtml(m[2]).toLowerCase();
+        if (/single download|g ?drive\s*&\s*direct/.test(text)) continue;
+        if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+    }
     if (!ids.length) return [];
-    // Resolve every button, keep only the site's own stream host (skip linkshub.fun shortener).
-    const dests = await Promise.all(ids.slice(0, 20).map(resolveLinkId));
-    const streamPages = dests.filter((u) => /dhubstream\.[a-z]+\/(file|embed)/i.test(u));
-    const uniqPages = streamPages.filter((u, i) => streamPages.indexOf(u) === i);
-    const resolved = await Promise.all(uniqPages.map(resolveDhubStream));
+    // Resolve the buttons; keep only hosts we can read directly (never the shortener or the timer page).
+    const dests = await mapLimit(ids.slice(0, 16), 8, (id) => resolveLinkId(id));
+    const uniq = dests.filter((u, i) => u && dests.indexOf(u) === i);
+    const streamPages = uniq.filter((u) => /dhubstream\.[a-z]+\/(file|embed)/i.test(u));
+    const filePages = uniq.filter((u) => /hubcloud\.[a-z]+\/(drive|video)\/|drivehub\.[a-z]+\/file\//i.test(u));
+    const [resolved, files] = await Promise.all([
+        Promise.all(streamPages.map((u) => resolveDhubStream(u).catch(() => null))),
+        Promise.all(filePages.map((u) => (/drivehub\./i.test(u) ? resolveDriveHub(u) : resolveHubCloud(u, SITE + '/')).catch(() => [])))
+    ]);
     const cands = resolved.filter(Boolean);
     // For a series, keep only files that name the requested episode.
     const want = isTv ? new RegExp('s0*' + season + '\\s*e0*' + episode + '(?!\\d)|\\be0*' + episode + '(?!\\d)|episode\\s*0*' + episode + '(?!\\d)', 'i') : null;
@@ -305,6 +426,26 @@ async function postStreams(postUrl, meta, isTv, season, episode) {
         };
         if (/hindi|_hin|dual/i.test(c.title)) stream.language = 'hi';
         stream._rank = (checks[i] === 'ok' ? 100 : 0) + qualityRank(quality) * 10;
+        out.push(stream);
+    });
+    // Files (HubCloud / DriveHub); the play check below opens each one before it is listed.
+    const seenFile = {};
+    [].concat.apply([], files).forEach((f) => {
+        if (!f || !f.url || seenFile[f.url]) return;
+        seenFile[f.url] = true;
+        if (want && f.fileName && !want.test(f.fileName)) return;
+        const quality = parseQuality(f.fileName + ' ' + f.url);
+        const stream = {
+            name: PROVIDER + ' | ' + (quality !== 'Unknown' ? quality : 'Auto') + ' | ' + f.server,
+            title: [f.fileName || meta.title, [quality !== 'Unknown' ? quality : '', f.size, f.server].filter(Boolean).join(' | ')].join('\n'),
+            url: f.url,
+            quality: quality !== 'Unknown' ? quality : 'Auto',
+            provider: PROVIDER,
+            size: f.size || undefined,
+            headers: { 'User-Agent': UA }
+        };
+        if (/hindi|\bhin\b|dual/i.test(f.fileName)) stream.language = 'hi';
+        stream._rank = qualityRank(quality) * 10 + (f.server === '10Gbps' ? 0 : 5);
         out.push(stream);
     });
     out.sort((a, b) => b._rank - a._rank);
@@ -340,10 +481,18 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         let matches = results.filter((r) => titleMatches(meta.title, r.title) || (meta.originalTitle && titleMatches(meta.originalTitle, r.title)));
         if (isTv) {
             matches = matches.filter((r) => /season|episode|s\d|all episodes|web series/i.test(r.title));
+            // Season packs: keep the requested season's posts when the titles/URLs name seasons.
+            const seasonRe = new RegExp('\\bs0*' + season + '(?!\\d)|season[\\s-]*0*' + season + '(?!\\d)', 'i');
+            const named = (r) => /\bs\d{1,2}(?!\d)|season[\s-]*\d/i.test(r.title + ' ' + r.url);
+            const inSeason = matches.filter((r) => seasonRe.test(r.title + ' ' + r.url));
+            matches = inSeason.length ? inSeason : matches.filter((r) => !named(r));
         } else if (meta.year) {
             matches = matches.filter((r) => { const y = (r.title.match(/(19|20)\d{2}/) || [])[0]; return !y || Math.abs(Number(y) - meta.year) <= 1; });
         }
         if (!matches.length) { log('no match for ' + meta.title); return []; }
+        // Sponsored "voice over" re-uploads link to file lockers we can't read, cams are poor: try the rest first.
+        const weak = (r) => (/voice over|4rabet|1xbet/i.test(r.title) ? 2 : 0) + (/\b(cam|camrip|hdcam|hdts|pdvd|hdtc)\b/i.test(r.title) ? 1 : 0);
+        matches = matches.map((r, i) => ({ r, i })).sort((a, b) => (weak(a.r) - weak(b.r)) || (a.i - b.i)).map((o) => o.r);
         const chosen = matches.slice(0, 3);
         log('posts: ' + chosen.map((p) => p.title).join(' / '));
         const lists = await Promise.all(chosen.map((p) => postStreams(p.url, meta, isTv, season, episode)));

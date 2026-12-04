@@ -1,4 +1,4 @@
-// Cloudy.pk (cloudy.pk) — Hindi / Hindi-dubbed / Punjabi movies. 2026-12.
+// Cloudy.pk (cloudy.pk) — Hindi / Hindi-dubbed / Punjabi movies. 2026-12 (1.1.2).
 // Finds the post through the WordPress REST search ("Title (Year)"), then resolves every
 // hoster the post embeds or links: VOE (also behind embedshare.xyz/e/), StreamWish/VidHide-style
 // packed players (kitabmarkaz, videospk...), GXPlayer, Vidmoly, Streamtape, MixDrop, DoodStream, ok.ru.
@@ -132,13 +132,13 @@ function jwSubtitles(code, base, headers) {
 function probeMedia(stream) {
   var headers = Object.assign({}, stream.headers || {});
   if (stream.type === 'm3u8') {
-    return httpGet(stream.url, { headers: headers }, 6000).then(function (res) {
+    return httpGet(stream.url, { headers: headers }, 4000).then(function (res) {
       if (!res.ok) return false;
       return res.text().then(function (t) { return /^\s*#EXTM3U/.test(t.replace(/^\ufeff/, '')); });
     }).catch(function () { return false; });
   }
   headers.Range = 'bytes=0-1';
-  return httpGet(stream.url, { headers: headers }, 6000).then(function (res) {
+  return httpGet(stream.url, { headers: headers }, 4000).then(function (res) {
     var type = String(res.headers.get('content-type') || '').toLowerCase();
     return (res.status === 200 || res.status === 206) && type.indexOf('text/html') < 0 && type.indexOf('json') < 0;
   }).catch(function () { return false; });
@@ -380,6 +380,8 @@ function extractorFor(url) {
   return extractPackedPlayer;
 }
 
+var PROBE_WAIT_MS = 1500;
+
 // Resolve one embed into live streams (dead/expired links are dropped).
 async function resolveEmbed(url, referer) {
   if (/\.(m3u8)(\?|$)/i.test(url) && !/vimeo/.test(url)) {
@@ -388,7 +390,12 @@ async function resolveEmbed(url, referer) {
   }
   try {
     var streams = await withTimeout(extractorFor(url)(url, referer), 15000);
-    var checks = await Promise.all(streams.map(function (s) { return s.trusted ? true : probeMedia(s); }));
+    // Dead links usually fail fast (403/404); a probe still running after PROBE_WAIT_MS keeps
+    // its stream, and the play check that runs on the final list decides about it.
+    var checks = await Promise.all(streams.map(function (s) {
+      if (s.trusted) return true;
+      return Promise.race([probeMedia(s), new Promise(function (r) { setTimeout(function () { r(true); }, PROBE_WAIT_MS); })]);
+    }));
     return streams.filter(function (s, i) { return checks[i]; });
   } catch (_) {
     return [];
@@ -424,6 +431,28 @@ function streamTitle(base, s) {
   return bits.join('\n');
 }
 
+// Wait for all hoster lookups, but not for slow ones: once one has produced streams the rest
+// get EMBED_GRACE_MS more, and nothing is waited on past EMBED_MAX_MS (dead CDNs otherwise
+// hold every answer until their own timeouts).
+var EMBED_GRACE_MS = 1000;
+var EMBED_MAX_MS = 6000;
+function settleFast(promises) {
+  return new Promise(function (resolve) {
+    var results = promises.map(function () { return []; });
+    var left = promises.length, done = false, grace = null;
+    var finish = function () { if (done) return; done = true; clearTimeout(grace); clearTimeout(cap); resolve(results); };
+    var cap = setTimeout(finish, EMBED_MAX_MS);
+    if (!left) finish();
+    promises.forEach(function (p, i) {
+      Promise.resolve(p).then(function (list) { results[i] = list || []; }, function () {}).then(function () {
+        left--;
+        if (!left) return finish();
+        if (results[i].length && !grace && !done) grace = setTimeout(finish, EMBED_GRACE_MS);
+      });
+    });
+  });
+}
+
 function uniq(list) {
   return list.filter(function (x, i) { return x && list.indexOf(x) === i; });
 }
@@ -436,7 +465,7 @@ function uniq(list) {
 var SITE = 'https://cloudy.pk';
 var PROVIDER = 'Cloudy.pk';
 // Hoster links that appear as plain <a href> download/watch buttons in posts.
-var LINKED_HOSTERS = /^https?:\/\/(?:[a-z0-9-]+\.)?(?:streamtape\.[a-z]+|mixdrop\.[a-z]+|m1xdrop\.[a-z]+|mxdrop\.[a-z]+|dood[a-z]*\.[a-z]+|doods\.[a-z]+|vidmoly\.[a-z]+|voe\.sx|embedshare\.xyz)\//i;
+var LINKED_HOSTERS = /^https?:\/\/(?:[a-z0-9-]+\.)?(?:streamtape\.[a-z]+|mixdrop\.[a-z]+|m1xdrop\.[a-z]+|mxdrop\.[a-z]+|dood[a-z]*\.[a-z]+|doods\.[a-z]+|d0+d\.[a-z]+|ds2play\.[a-z]+|playmogo\.[a-z]+|vidply\.[a-z]+|vidmoly\.[a-z]+|voe\.sx|embedshare\.xyz)\//i;
 
 async function searchPosts(query) {
   var url = SITE + '/wp-json/wp/v2/search?subtype=post&per_page=20&search=' + encodeURIComponent(query);
@@ -503,7 +532,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       var page = await httpText(post.url, {}, 10000).catch(function () { return null; });
       if (!page) return [];
       var embeds = collectHosterLinks(page.text);
-      var resolved = await Promise.all(embeds.map(function (u) { return resolveEmbed(u, SITE + '/'); }));
+      var resolved = await settleFast(embeds.map(function (u) { return resolveEmbed(u, SITE + '/'); }));
       var lang = post.punjabi ? 'pa' : 'hi';
       var audio = post.punjabi ? 'Punjabi' : post.dubbed ? 'Hindi Dubbed' : 'Hindi';
       return [].concat.apply([], resolved).map(function (s) {

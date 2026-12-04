@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.23.0",
+  "version": "1.24.0",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -386,7 +386,7 @@
       "id": "netmirror",
       "name": "NetMirror",
       "description": "NetMirror (Netflix/Prime/Hotstar). Full streams need your own NetMirror login in this provider's settings; without it only previews exist and nothing is listed. An optional NetMirror TV Usertoken (from your own OTP unlock in the NetMirror TV app) can be set instead.",
-      "version": "1.6.11",
+      "version": "1.6.12",
       "author": "Dustincos",
       "supportedTypes": [
         "movie",
@@ -719,7 +719,7 @@
       "id": "desicinemas",
       "name": "DesiCinemas",
       "description": "DesiCinemas / MoviesBazar — Vidmoly HLS with subtitles for Bollywood and South-Indian titles",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -761,7 +761,7 @@
       "id": "tamilblasters",
       "name": "TamilBlasters",
       "description": "TamilBlasters — LuluStream HLS for Tamil/Telugu/Malayalam/Kannada/Hindi movies and series",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -855,7 +855,7 @@
       "id": "cloudypk",
       "name": "Cloudy.pk",
       "description": "Hindi, Hindi-dubbed and Punjabi movies (VOE, StreamWish/VidHide, GXPlayer, Vidmoly, Streamtape, MixDrop, Dood, ok.ru)",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -875,7 +875,7 @@
       "id": "tamilgun",
       "name": "TamilGun",
       "description": "Tamil movies (PlayHQ / playallu HLS)",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie"
@@ -913,7 +913,7 @@
       "id": "kissasian",
       "name": "KissAsian",
       "description": "Asian drama and movies with English subtitles (dramavibe HLS; MyAsianTV mirrors)",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1013,7 +1013,7 @@
       "id": "gokuhd",
       "name": "GokuHD",
       "description": "Hindi-dubbed anime series and movies via Google-Direct links",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "anime",
@@ -1032,8 +1032,8 @@
     {
       "id": "downloadhub",
       "name": "DownloadHub",
-      "description": "Hindi and Hollywood dual-audio movies and web series (HLS via dhubstream)",
-      "version": "1.0.2",
+      "description": "Hindi and Hollywood dual-audio movies and web series (HubCloud files via DriveHub, HLS via dhubstream)",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1042,7 +1042,8 @@
       "filename": "providers/downloadhub.js",
       "enabled": true,
       "formats": [
-        "m3u8"
+        "m3u8",
+        "mkv"
       ],
       "contentLanguage": [
         "hi"
@@ -1051,8 +1052,8 @@
     {
       "id": "jadoocinema",
       "name": "JadooCinema",
-      "description": "Bengali and Hindi dubbed movies, 1-click Google-Direct downloads",
-      "version": "1.0.2",
+      "description": "Bengali and Hindi dubbed movies, 1-click Google-Direct and FSL (R2) downloads",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie",
@@ -1197,8 +1198,8 @@
     {
       "id": "hdmovie2",
       "name": "HDMovie2",
-      "description": "HDMovie2 (hdmovie2.forum) Bollywood/South/Hindi-dubbed movies: Abyss direct MP4 and OK.ru",
-      "version": "1.0.2",
+      "description": "HDMovie2 (now hdmoviesluv.com) Bollywood/South/Hindi-dubbed movies: GXPlayer HLS (Abyss MP4 / OK.ru when present)",
+      "version": "1.0.3",
       "author": "Morrow",
       "supportedTypes": [
         "movie"

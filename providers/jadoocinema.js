@@ -2,9 +2,11 @@
 // 1-click Google-Direct downloads. Built 2026-12 for Morrow (QuickJS provider runtime).
 //
 // Flow: OVOO-CMS search (/search?q=) -> /watch/<slug>.html post -> the post lists
-// xdl.my.id "download.php?code=" buttons (instant./new.) that 302 straight to a
-// video-downloads.googleusercontent.com MP4. We follow that one hop and keep the
-// files that answer with real video bytes. No shortener / captcha in this path.
+// "download.php?code=" buttons (new.xdl.my.id / xspeed.my.id) that either 302 straight to a
+// video-downloads.googleusercontent.com MP4 or open the host's file page, whose Direct and
+// FSL buttons are plain form posts (Google file / seekable R2 file). We keep the files that
+// answer with real video bytes. No shortener / captcha in this path.
+// (2026-12, v1.0.3: xspeed.my.id buttons, file-page form posts, HEAD check for Google files.)
 // --- Morrow: hedged fetch (shared snippet, keep identical across providers) ---
 // The app runs ~50 providers at once, so extra connections congest the user's line.
 // Only TMDB is hedged: a second attempt goes to api.tmdb.org if the first has not answered
@@ -191,7 +193,10 @@ async function getTmdb(tmdbId, type) {
 // A Google-Direct file is alive when a ranged GET returns video bytes (not HTML).
 async function checkLink(url, headers) {
     try {
-        const res = await httpFetch(url, { headers: Object.assign({ Range: 'bytes=0-1' }, headers || {}) }, CHECK_TIMEOUT_MS);
+        // Google's generated files ignore byte ranges (a GET would pull the whole file): ask with HEAD.
+        const head = /googleusercontent\.com/i.test(url);
+        const res = await httpFetch(url, head ? { method: 'HEAD', headers: headers || {} } : { headers: Object.assign({ Range: 'bytes=0-1' }, headers || {}) }, head ? 2500 : CHECK_TIMEOUT_MS);
+        if (!res || !res.status) return 'unknown';
         if (!res || !(res.status === 200 || res.status === 206)) return 'dead';
         const ct = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').toLowerCase();
         if (/text\/|json|html/.test(ct)) return 'dead';
@@ -217,36 +222,65 @@ async function searchPosts(query) {
     return out;
 }
 
-// The post lists the 1-click buttons. Each <a href="...xdl.my.id/download.php?code=CODE">
-// is a per-quality download. A code "redirects" (302) straight to a
-// video-downloads.googleusercontent.com MP4 once that file is ready; the `instant.`
-// subdomain answers 302 most reliably, so we try it first. Codes whose Google-Photos
-// job is still processing answer 200 (an ad interstitial) and are skipped.
+// The post lists the 1-click buttons: <a href="https://<host>/download.php?code=CODE"> on
+// new.xdl.my.id / instant.xdl.my.id / xspeed.my.id, one per quality/mirror. A code whose
+// file is ready answers a plain GET with a 302 to a video-downloads.googleusercontent.com
+// file. Otherwise the code's page is the host's file page, whose buttons are plain form
+// POSTs: "download=1" (Direct -> Google file) and "fast_cloud_r2_download=1" (FSL -> an R2
+// file that honours byte ranges). Older posts link Drive-index workers.dev files directly.
 function postDownloads(html) {
     const out = [];
     const seen = {};
-    const re = /<a[^>]+href="https?:\/\/[a-z0-9.]*xdl\.my\.id\/download\.php\?code=([A-Za-z0-9]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const re = /<a[^>]+href="(https?:\/\/(?:[a-z0-9-]+\.)*(?:xdl|xspeed)\.my\.id)\/download\.php\?code=([A-Za-z0-9]+)"[^>]*>([\s\S]*?)<\/a>/gi;
     let m;
     while ((m = re.exec(html)) !== null) {
-        const code = m[1];
+        const code = m[2];
         if (seen[code]) continue;
         seen[code] = true;
         // Look back ~400 chars for a quality/size context line.
         const ctxStart = Math.max(0, m.index - 400);
-        const ctx = stripTags(html.slice(ctxStart, m.index)) + ' ' + stripTags(m[2]);
-        out.push({ code, label: ctx.slice(-160) });
+        const ctx = stripTags(html.slice(ctxStart, m.index)) + ' ' + stripTags(m[3]);
+        out.push({ host: m[1], code, label: ctx.slice(-160) });
+    }
+    const file = /<a[^>]+href="(https:\/\/[a-z0-9.-]+\.workers\.dev\/[^"]+\.(?:mkv|mp4))"[^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = file.exec(html)) !== null) {
+        const url = decodeHtml(m[1]).replace(/ /g, '%20');
+        if (seen[url]) continue;
+        seen[url] = true;
+        let name = url.split('/').pop();
+        try { name = decodeURIComponent(name); } catch (e) {}
+        out.push({ direct: url, label: name + ' ' + stripTags(m[2]) });
     }
     return out;
 }
 
-// Try the readiest download hosts for a code; return the Google-Direct MP4 or ''.
-const XDL_HOSTS = ['https://instant.xdl.my.id', 'https://new.xdl.my.id', 'https://xspeed.my.id'];
-async function resolveCode(code) {
-    for (const host of XDL_HOSTS) {
-        const direct = await redirectTarget(host + '/download.php?code=' + code, { Referer: SITE + '/' }, REDIRECT_TIMEOUT_MS);
-        if (/googleusercontent\.com/i.test(direct) || /\.(mp4|mkv)(\?|$)/i.test(direct)) return direct;
-    }
-    return '';
+async function postForm(url, body, headers, timeoutMs) {
+    try {
+        const res = await httpFetch(url, {
+            method: 'POST', redirect: 'manual', body,
+            headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded' }, headers || {})
+        }, timeoutMs || CHECK_TIMEOUT_MS);
+        const loc = res && res.headers && res.headers.get && res.headers.get('location');
+        return loc ? new URL(loc, url).toString() : '';
+    } catch (e) { return ''; }
+}
+
+const isFile = (u) => /googleusercontent\.com|\.r2\.dev\/|\.(mp4|mkv)(\?|$)/i.test(u);
+
+// One code -> [{url, server}]: the ready 302 if there is one, else the file page's Direct and FSL buttons.
+async function resolveCode(entry) {
+    const page = entry.host + '/download.php?code=' + entry.code;
+    const direct = await redirectTarget(page, { Referer: SITE + '/' }, 6000);
+    if (isFile(direct)) return [{ url: direct, server: 'G-Direct' }];
+    const hdr = { Referer: page, Origin: entry.host };
+    const [g, r2] = await Promise.all([
+        postForm(page, 'download=1', hdr, 6000),
+        postForm(page, 'fast_cloud_r2_download=1', hdr, 6000)
+    ]);
+    const out = [];
+    if (isFile(r2)) out.push({ url: r2, server: 'FSL' });
+    if (isFile(g)) out.push({ url: g, server: 'G-Direct' });
+    return out;
 }
 
 function langFor(text) {
@@ -258,11 +292,10 @@ function langFor(text) {
 
 async function buildStreams(entries, meta, postTitle) {
     const resolved = await Promise.all(entries.map(async (e) => {
-        const direct = await resolveCode(e.code);
-        if (!/^https?:\/\//.test(direct)) return null;
-        return { url: direct, label: e.label };
+        const files = e.direct ? [{ url: e.direct, server: 'Index' }] : await resolveCode(e).catch(() => []);
+        return files.filter((f) => /^https?:\/\//.test(f.url)).map((f) => ({ url: f.url, server: f.server, label: e.label }));
     }));
-    const cands = resolved.filter(Boolean);
+    const cands = [].concat.apply([], resolved);
     const seen = {};
     const uniq = cands.filter((c) => !seen[c.url] && (seen[c.url] = true));
     const checks = await Promise.all(uniq.map((c) => checkLink(c.url, {})));
@@ -273,17 +306,17 @@ async function buildStreams(entries, meta, postTitle) {
         const size = parseSize(c.label);
         const lang = langFor(c.label + ' ' + postTitle);
         const stream = {
-            name: PROVIDER + ' | ' + (quality !== 'Unknown' ? quality : 'Auto') + ' | G-Direct',
-            title: [postTitle || meta.title, [quality !== 'Unknown' ? quality : '', size ? '💾 ' + size : '', checks[i] === 'ok' ? '✅ checked' : '⚠️ unverified', 'Google Direct'].filter(Boolean).join(' | ')].join('\n'),
+            name: PROVIDER + ' | ' + (quality !== 'Unknown' ? quality : 'Auto') + ' | ' + c.server,
+            title: [postTitle || meta.title, [quality !== 'Unknown' ? quality : '', size ? '💾 ' + size : '', checks[i] === 'ok' ? '✅ checked' : '⚠️ unverified', c.server === 'G-Direct' ? 'Google Direct' : c.server].filter(Boolean).join(' | ')].join('\n'),
             url: c.url,
             quality: quality !== 'Unknown' ? quality : 'Auto',
-            type: 'mp4',
             language: lang,
             provider: PROVIDER,
             headers: { 'User-Agent': UA }
         };
         if (size) stream.size = size;
-        stream._rank = (checks[i] === 'ok' ? 100 : 0) + qualityRank(quality) * 10 + Math.min(9, sizeMb(size) / 1024);
+        // FSL (R2) files can be seeked, Google files can't: FSL first within a quality.
+        stream._rank = (checks[i] === 'ok' ? 100 : 0) + qualityRank(quality) * 10 + (c.server === 'FSL' ? 5 : 0) + Math.min(4, sizeMb(size) / 1024);
         out.push(stream);
     });
     out.sort((a, b) => b._rank - a._rank);
@@ -310,18 +343,17 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             return !y || Math.abs(Number(y) - meta.year) <= 1;
         });
         const chosen = (want.length ? want : matches).slice(0, 2);
-        const all = [];
-        for (const post of chosen) {
+        const lists = await Promise.all(chosen.map(async (post) => {
             const html = await getText(post.url, { Referer: SITE + '/' });
-            if (!html) continue;
+            if (!html) return [];
             let dls = postDownloads(html);
             if (isTv) {
                 const re = new RegExp('(e|ep|episode)\\s*0*' + Number(episode) + '(?!\\d)', 'i');
                 dls = dls.filter((d) => re.test(d.label));
             }
-            const streams = await buildStreams(dls, meta, post.title);
-            all.push.apply(all, streams);
-        }
+            return buildStreams(dls, meta, post.title);
+        }));
+        const all = [].concat.apply([], lists);
         const seen = {};
         return all.filter((s) => !seen[s.url] && (seen[s.url] = true));
     } catch (e) {

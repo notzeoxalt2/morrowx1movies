@@ -1,7 +1,7 @@
-// HDMovie2 1.0.0 (2026-12) — hdmovie2.forum (DooPlay site; Bollywood, South Indian and
+// HDMovie2 1.0.3 (2026-12) — hdmoviesluv.com, formerly hdmovie2.forum (DLE site; Bollywood, South Indian and
 // Hindi-dubbed movies; listed in BeeTV under its old hdmovie2.sb domain).
-// Search: DooPlay live-search JSON (nonce read from the site). Servers: DooPlay
-// admin-ajax player options. Abyss/Hydrax links (short.ink, prvs.top mirrors, which no
+// Search: DLE search page, matched by the TMDB id in the poster file name. Servers: the
+// page's lazy player iframes (GXPlayer HLS; Abyss / OK.ru when present). Abyss/Hydrax links (short.ink, prvs.top mirrors, which no
 // longer resolve as given) are opened on player.abyssplayer.com and decrypted to their
 // direct MP4 renditions; OK.ru embeds are read from their signed metadata.
 // --- Morrow: hedged fetch (shared snippet, keep identical across providers) ---
@@ -76,7 +76,8 @@ var fetch = (function (base) {
 // --- end hedged fetch ---
 
 const HDM_NAME = 'HDMovie2';
-const HDM_SITES = ['https://hdmovie2.forum'];
+const HDM_SITES = ['https://hdmoviesluv.com'];
+const HDM_REDIRECTOR = 'https://hdmovie2.gd/';
 const HDM_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const HDM_TMDB_KEY = (typeof globalThis !== 'undefined' && typeof globalThis.TMDB_API_KEY === 'string' && globalThis.TMDB_API_KEY.trim()) || '439c478a771f35c05022f9feabcca01c';
 const ABYSS_PLAYER = 'https://player.abyssplayer.com/';
@@ -190,11 +191,29 @@ async function okruStreams(embedUrl) {
   return out;
 }
 
+// GXPlayer (watch.gxplayer.xyz/watch?v=ID): the page's `var video = {...}` -> /m3u8/{uid}/{md5}/master.txt
+async function gxplayerStreams(embedUrl, target) {
+  const r = await hdmFetch(embedUrl, { headers: hdmHeaders(target.site + '/') }, 8000);
+  if (!r.ok) return [];
+  const m = /var video\s*=\s*(\{[\s\S]*?\});/.exec(await r.text());
+  if (!m) return [];
+  const video = JSON.parse(m[1]);
+  if (!video.uid || !video.md5 || String(video.status) !== '1') return [];
+  const origin = (/^https?:\/\/[^/]+/.exec(r.url || embedUrl) || [])[0];
+  let fileTitle = String(video.title || '');
+  try { fileTitle = decodeURIComponent(fileTitle); } catch (_) {}
+  let quality = '';
+  try { const q = JSON.parse(video.quality || '[]'); quality = (Array.isArray(q) ? q : []).sort((a, b) => parseInt(b, 10) - parseInt(a, 10))[0] || ''; } catch (_) {}
+  const headers = { Referer: r.url || embedUrl, Origin: origin, 'User-Agent': HDM_UA };
+  return [{ url: origin + '/m3u8/' + video.uid + '/' + video.md5 + '/master.txt?s=1&id=' + video.id + '&cache=' + video.status, type: 'm3u8', quality, headers, host: 'GXPlayer', fileTitle }];
+}
+
 async function hdmResolve(embed, target) {
   const url = String(embed || '').trim().split(/\s+/)[0];
   if (!/^(?:https?:)?\/\//.test(url)) return [];
   const full = url.indexOf('//') === 0 ? 'https:' + url : url;
   const u = new URL(full);
+  if (/gxplayer\./i.test(u.hostname)) return gxplayerStreams(full, target);
   // short.ink/<slug> (domain gone) and mirror/?v=<slug> links are Abyss uploads.
   let slug = null;
   if (/(?:^|\.)short\.ink$/i.test(u.hostname)) slug = u.pathname.replace(/^\/+|\/+$/g, '');
@@ -206,32 +225,48 @@ async function hdmResolve(embed, target) {
   return [];
 }
 
+// The site moved from DooPlay (hdmovie2.forum, now dead) to DataLife Engine (hdmoviesluv.com,
+// reached from hdmovie2.gd -> hdmovie2.cards). DLE search: each result card's poster file is
+// named <tmdbId>_poster_*.jpg, so the TMDB id is matched exactly; name + year is the fallback.
 async function hdmSearch(site, target) {
-  const home = await hdmFetch(site + '/?s=' + encodeURIComponent(target.query), { headers: hdmHeaders(site + '/') }, 10000);
-  if (!home.ok) return null;
-  const html = await home.text();
-  const nonce = (html.match(/"nonce"\s*:\s*"([a-z0-9]+)"/i) || [])[1];
-  const hits = [];
-  if (nonce) {
-    for (const q of target.queries) {
-      try {
-        const r = await hdmFetch(site + '/wp-json/dooplay/search/?keyword=' + encodeURIComponent(q) + '&nonce=' + nonce, { headers: hdmHeaders(site + '/', { 'X-Requested-With': 'XMLHttpRequest' }) }, 8000);
-        if (!r.ok) continue;
-        const j = await r.json();
-        if (j && typeof j === 'object' && !j.error) for (const k of Object.keys(j)) hits.push({ id: k, title: hdmEntities(j[k].title), url: j[k].url, year: Number((j[k].extra && j[k].extra.date) || 0) });
-      } catch (_) {}
-      if (hits.length) break;
-    }
+  let html = '';
+  for (const q of target.queries) {
+    const r = await hdmFetch(site + '/index.php?do=search&subaction=search&story=' + encodeURIComponent(q), { headers: hdmHeaders(site + '/') }, 8000);
+    if (!r.ok) continue;
+    html = await r.text();
+    if (/<article[^>]*class="item movies"/.test(html)) break;
   }
+  const hits = [];
+  for (const m of html.matchAll(/<article[^>]*class="item movies"[\s\S]*?<\/article>/g)) {
+    const card = m[0];
+    const link = /<h3><a href="([^"]+)">([\s\S]*?)<\/a><\/h3>/.exec(card);
+    if (!link) continue;
+    hits.push({
+      url: link[1], title: hdmEntities(link[2].trim()),
+      tmdb: (/\/(\d+)_poster_/.exec(card) || [])[1] || '',
+      year: Number((/<span>\s*(\d{4})\s*<\/span>/.exec(card) || [])[1] || 0)
+    });
+  }
+  const exact = hits.find(h => h.tmdb && h.tmdb === target.tmdbId);
+  if (exact) return exact;
   for (const h of hits) {
-    if (!/\/movies\//.test(h.url)) continue;
-    const name = h.title.replace(/\s*\(\d{4}\).*$/, '').replace(/\s+(?:hindi|dual audio|hdts|hdtc|hd)\b.*$/i, '');
-    const year = h.year || Number((h.title.match(/\((\d{4})\)/) || [])[1] || 0);
-    if (!target.names.includes(hdmNorm(name))) continue;
-    if (target.year && year && Math.abs(year - target.year) > 1) continue;
+    if (h.tmdb) continue; // a card with another TMDB id is a different title
+    if (!target.names.includes(hdmNorm(h.title.replace(/\s*\(\d{4}\).*$/, '')))) continue;
+    if (target.year && h.year && Math.abs(h.year - target.year) > 1) continue;
     return h;
   }
   return null;
+}
+
+// Current domain: the fixed list first, then wherever the hdmovie2.* redirect chain lands.
+async function hdmSites() {
+  const sites = HDM_SITES.slice();
+  try {
+    const r = await hdmFetch(HDM_REDIRECTOR, { headers: hdmHeaders('') }, 6000);
+    const origin = (/^https?:\/\/[^/]+/.exec(r.url || '') || [])[0];
+    if (origin && sites.indexOf(origin) < 0 && !/hdmovie2\.(gd|cards)$/i.test(origin)) sites.push(origin);
+  } catch (_) {}
+  return sites;
 }
 
 async function getStreams(tmdbId, mediaType) {
@@ -244,35 +279,33 @@ async function getStreams(tmdbId, mediaType) {
     if (!detail.title) return [];
     const names = [detail.title, detail.original_title].filter(Boolean);
     const target = {
-      query: detail.title, queries: names.concat(names.map(n => n.split(/\s+-\s+|:\s+/)[0])).filter((v, i, a) => v && a.indexOf(v) === i),
+      tmdbId: id, query: detail.title, queries: names.concat(names.map(n => n.split(/\s+-\s+|:\s+/)[0])).filter((v, i, a) => v && a.indexOf(v) === i),
       names: names.map(hdmNorm).filter(Boolean), year: Number(String(detail.release_date || '').slice(0, 4)) || 0
     };
-    for (const site of HDM_SITES) {
+    let sites = HDM_SITES.slice();
+    for (let i = 0; i < sites.length; i++) {
+      const site = sites[i];
       target.site = site;
-      const hit = await hdmSearch(site, target);
-      if (!hit) continue;
-      const pr = await hdmFetch(hit.url, { headers: hdmHeaders(site + '/') }, 10000);
+      let hit = null;
+      try { hit = await hdmSearch(site, target); } catch (_) {}
+      if (!hit) {
+        // The fixed domain failed: look up the current one once.
+        if (i === sites.length - 1 && sites.length === HDM_SITES.length) sites = await hdmSites();
+        continue;
+      }
+      const pr = await hdmFetch(hit.url, { headers: hdmHeaders(site + '/') }, 8000);
       if (!pr.ok) continue;
       const page = await pr.text();
-      const options = [];
-      for (const m of page.matchAll(/<li[^>]*class=['"][^'"]*dooplay_player_option[^'"]*['"][^>]*>/g)) {
-        const tag = m[0];
-        const post = (tag.match(/data-post=['"](\d+)/) || [])[1], nume = (tag.match(/data-nume=['"]([^'"]+)/) || [])[1], type = (tag.match(/data-type=['"]([^'"]+)/) || [])[1];
-        if (post && nume && nume !== 'trailer' && !options.some(o => o.nume === nume)) options.push({ post, nume, type: type || 'movie' });
+      // Player tabs are lazy iframes (data-src); the "Super Player" tab is the allmovieland
+      // player, which has its own provider.
+      const embeds = [];
+      for (const m of page.matchAll(/<iframe[^>]+(?:data-src|src)="([^"]+)"/g)) {
+        const u = hdmEntities(m[1]);
+        if (/^(?:https?:)?\/\//.test(u) && embeds.indexOf(u) < 0) embeds.push(u);
       }
-      const resolved = await Promise.all(options.slice(0, 6).map(async o => {
-        try {
-          const r = await hdmFetch(site + '/wp-admin/admin-ajax.php', {
-            method: 'POST',
-            headers: hdmHeaders(hit.url, { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Origin: site }),
-            body: 'action=doo_player_ajax&post=' + o.post + '&nume=' + encodeURIComponent(o.nume) + '&type=' + o.type
-          }, 10000);
-          if (!r.ok) return [];
-          const j = await r.json();
-          return j && j.embed_url ? await hdmResolve(j.embed_url, target) : [];
-        } catch (_) { return []; }
-      }));
-      const hindi = /hindi/i.test(hit.title);
+      const resolved = await Promise.all(embeds.slice(0, 6).map(e => hdmResolve(e, target).catch(() => [])));
+      const h1 = ((/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(page) || [])[1] || '').trim();
+      const hindi = /hindi/i.test(hit.title + ' ' + h1);
       const out = [];
       for (const s of resolved.flat()) {
         if (out.some(x => x.url === s.url)) continue;
@@ -282,7 +315,7 @@ async function getStreams(tmdbId, mediaType) {
         const langName = { hi: ' · Hindi', ta: ' · Tamil', te: ' · Telugu', ml: ' · Malayalam', kn: ' · Kannada' }[lang] || '';
         out.push({
           name: HDM_NAME + ' · ' + s.host + langName + (s.quality === '2160p' ? ' [4K]' : ''),
-          title: ft || hit.title,
+          title: ft || hdmEntities(h1) || hit.title,
           url: s.url, type: s.type, quality: s.quality, language: lang, provider: HDM_NAME, headers: s.headers, subtitles: []
         });
       }

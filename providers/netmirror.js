@@ -255,12 +255,17 @@ function selectNetMirrorSearchResult(searchResults, expectedTitles, expectedYear
   const exactTitles = new Set((Array.isArray(expectedTitles) ? expectedTitles : [expectedTitles]).map(normalizeNetMirrorTitle).filter(Boolean));
   if (!Array.isArray(searchResults) || exactTitles.size === 0)
     return null;
-  const exact = searchResults.filter((item) => {
+  const matchesWith = (norm) => searchResults.filter((item) => {
     if (!item || item.id == null || item.id === "")
       return false;
     return [item.t, item.title, item.name, item.original_name, item.original_title]
-      .some((candidate) => exactTitles.has(normalizeNetMirrorTitle(candidate)));
+      .some((candidate) => exactTitles.has(norm(candidate)));
   });
+  let exact = matchesWith(normalizeNetMirrorTitle);
+  // Netflix lists some films only as an edition ("Jawan: Extended Cut"); accept that when the
+  // plain title is missing. Language cuts ("Jawan: Tamil Extended Cut") stay excluded.
+  if (exact.length === 0)
+    exact = matchesWith((candidate) => normalizeNetMirrorTitle(String(candidate || "").replace(/\s*[:\-–(]\s*(?:extended|director'?s|theatrical|uncut|unrated)\s+(?:cut|version|edition)\)?\s*$/i, "")));
   if (exact.length === 0)
     return null;
 
@@ -428,7 +433,8 @@ function fetchFromPlatform(platformKey, title, expectedTitles, expectedYear, med
     const seasonFirst = episodeLabel.match(/S\s*(\d+).*E\s*(\d+)/i);
     const reportedSeason = episodeFirst ? parseInt(episodeFirst[2], 10) : seasonFirst ? parseInt(seasonFirst[1], 10) : null;
     const reportedEpisode = episodeFirst ? parseInt(episodeFirst[1], 10) : seasonFirst ? parseInt(seasonFirst[2], 10) : null;
-    const titleMatches = !responseTitle || responseTitle === expectedTitle;
+    // The player names the catalog entry, which can be an edition ("Jawan: Extended Cut").
+    const titleMatches = !responseTitle || responseTitle === expectedTitle || responseTitle === normalizeNetMirrorTitle(result.t || result.title);
     const episodeMatches = mediaType !== "tv" || reportedSeason === null || reportedEpisode === null || (reportedSeason === season && reportedEpisode === episode);
     // "otp" (usertoken "none") is the guest response: a 10-minute preview playlist, not the title.
     if (playerStatus === "ok" && /^https?:\/\//i.test(streamUrl) && titleMatches && episodeMatches) {

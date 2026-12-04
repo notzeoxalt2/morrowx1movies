@@ -500,12 +500,12 @@ async function extractJwEmbed(embedUrl, referer) {
     if (!files.length) return null;
     const headers = { Referer: origin + '/', Origin: origin, 'User-Agent': UA };
     // Several mirrors of one file: keep the first that answers with a playlist.
-    const urls = files.slice(0, 3).map((f) => absUrl(f, finalUrl));
-    const states = await Promise.all(urls.map((u) => /\.m3u8/.test(u) ? checkPlaylist(u, headers) : checkLink(u, headers)));
-    let pick = states.indexOf('ok');
-    if (pick < 0) pick = states.indexOf('unknown');
-    if (pick < 0) return null;
-    return { title: title, url: urls[pick], headers: headers, subtitles: subtitles, state: states[pick] };
+    // Several mirrors of one file (StreamWish-style hls4/hls2/hls3 on different CDNs): all are
+    // listed and the shared play check below opens each (playlist -> segment) and drops the
+    // dead or image-wrapped ones. Checking them here first only made a slow mirror hold the answer.
+    const urls = files.slice(0, 3).map((f) => absUrl(f, finalUrl)).filter((u, i, a) => u && a.indexOf(u) === i);
+    if (!urls.length) return null;
+    return urls.map((u) => ({ title: title, url: u, headers: headers, subtitles: subtitles, state: 'unknown' }));
 }
 
 // ---------------------------------------------------------------------------
@@ -607,7 +607,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
             const usable = page.embeds.filter((e) => !SKIP_EMBEDS.test(e));
             log('embeds ' + page.embeds.join(' , '));
             const found = await Promise.all(usable.map((e) => extractJwEmbed(e, base + '/').catch(() => null)));
-            const cands = found.filter(Boolean).map((f) => ({
+            const cands = [].concat.apply([], found.filter(Boolean)).map((f) => ({
                 url: f.url,
                 headers: f.headers,
                 subtitles: f.subtitles,

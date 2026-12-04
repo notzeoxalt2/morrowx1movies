@@ -5,7 +5,7 @@
 // post-sitemaps. A post groups downloads under headings like
 // "Download <Title> S01 {Hindi-English-Japanese} 1080p ...", each followed by
 // nexdrive.beer/<id>/ mirror pages. A nexdrive page lists per-episode
-// fastdl.beer/embed.php?download=<id> links; that embed page holds
+// fastdl.beer/embed?download=<id> links; that embed page holds
 //   var reurl = "https://fastdl.beer/dl.php?link=<video-downloads.googleusercontent.com ..>"
 // i.e. a Google-Direct MP4. We return those files after a liveness check.
 // --- Morrow: hedged fetch (shared snippet, keep identical across providers) ---
@@ -87,6 +87,9 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const TMDB_KEY_FALLBACK = '439c478a771f35c05022f9feabcca01c';
 const REQUEST_TIMEOUT_MS = 10000;
 const CHECK_TIMEOUT_MS = 7000;
+// Google-Direct ignores Range and can take 5-10 s to answer while it prepares the file: a check that
+// has not answered by then leaves the link listed as unverified instead of holding up every result.
+const LINK_CHECK_MS = 2500;
 
 function log(msg) { try { console.log('[' + PROVIDER + '] ' + msg); } catch (e) {} }
 
@@ -162,8 +165,9 @@ function pad2(n) { return String(n).padStart(2, '0'); }
 
 async function checkLink(url, headers) {
     try {
-        const res = await httpFetch(url, { headers: Object.assign({ Range: 'bytes=0-1' }, headers || {}) }, CHECK_TIMEOUT_MS);
-        if (!res || !(res.status === 200 || res.status === 206)) return 'dead';
+        const res = await httpFetch(url, { headers: Object.assign({ Range: 'bytes=0-1' }, headers || {}) }, LINK_CHECK_MS);
+        if (!res || !res.status) return 'unknown'; // runtime timeout / no answer yet
+        if (!(res.status === 200 || res.status === 206)) return 'dead';
         const ct = String((res.headers && res.headers.get && res.headers.get('content-type')) || '').toLowerCase();
         if (/text\/|json|html/.test(ct)) return 'dead';
         return 'ok';
@@ -196,7 +200,7 @@ async function allPosts() {
     return out;
 }
 
-// fastdl.beer/embed.php?download=ID -> the Google-Direct MP4 from `var reurl=".../dl.php?link=<google>"`.
+// fastdl.beer/embed?download=ID (formerly embed.php) -> the Google-Direct MP4 from `var reurl=".../dl.php?link=<google>"`.
 async function resolveFastdl(url) {
     const html = await getText(url, { Referer: 'https://nexdrive.beer/' }, CHECK_TIMEOUT_MS);
     if (!html) return '';
@@ -212,14 +216,23 @@ async function resolveFastdl(url) {
 // for movies there are no markers and the page holds the single G-Direct link.
 function nexdriveEntries(html) {
     const tokens = [];
-    const re = /(-:\s*Episodes?\s*:?\s*(\d+)\s*:-)|href="(https:\/\/fastdl\.beer\/embed\.php\?download=[^"]+)"/gi;
+    // Markers are "-:Episodes: 7:-" or, for merged files, "-:Episodes: 4 + 6:-" (episodes 4..6 in one file).
+    // Embed links were embed.php?download=ID and are now embed?download=ID.
+    const re = /(-:\s*Episodes?\s*:?\s*(\d+(?:\s*[+&,-]\s*\d+)*)\s*:-)|href="(https:\/\/fastdl\.[a-z]+\/embed(?:\.php)?\?download=[^"]+)"/gi;
     let m;
-    let current = 0;
+    let current = [];
     const map = {}; // episode -> [fastdl urls]
     const movie = [];
     while ((m = re.exec(html)) !== null) {
-        if (m[2]) { current = Number(m[2]); if (!map[current]) map[current] = []; }
-        else if (m[3]) { const u = decodeHtml(m[3]); if (current) map[current].push(u); else movie.push(u); }
+        if (m[2]) {
+            const nums = m[2].split(/[^\d]+/).filter(Boolean).map(Number);
+            const lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums);
+            current = [];
+            for (let e = lo; e <= hi && e - lo < 50; e++) { current.push(e); if (!map[e]) map[e] = []; }
+        } else if (m[3]) {
+            const u = decodeHtml(m[3]);
+            if (current.length) current.forEach((e) => map[e].push(u)); else movie.push(u);
+        }
     }
     return { map, movie };
 }
@@ -253,14 +266,18 @@ function headingEntries(html) {
 
 async function getStreams(tmdbId, mediaType, season, episode) {
     const isAnime = mediaType === 'anime';
-    const isTv = isAnime || mediaType === 'tv' || mediaType === 'series';
-    if (!isTv && mediaType !== 'movie') return [];
+    const animeCtx = (isAnime && typeof globalThis !== 'undefined' && globalThis.MORROW_MEDIA_CONTEXT) || {};
+    // Anime movies arrive as mediaType 'anime' with no season/episode: treat them as movies.
+    const isTv = (isAnime && !!(season || episode || animeCtx.animeEpisode)) || mediaType === 'tv' || mediaType === 'series';
+    if (!isTv && mediaType !== 'movie' && !isAnime) return [];
     try {
         // Candidate titles to match against sitemap slugs.
         let names = [];
         if (isAnime) {
-            const ctx = (typeof globalThis !== 'undefined' && globalThis.MORROW_MEDIA_CONTEXT) || {};
-            names = [ctx.animeTitle].concat(ctx.animeTitleAliases || []).filter(Boolean);
+            const ctx = animeCtx;
+            let aliases = ctx.animeTitleAliases || [];
+            if (typeof aliases === 'string') { try { aliases = JSON.parse(aliases); } catch (e) { aliases = [aliases]; } }
+            names = [ctx.animeTitle].concat(Array.isArray(aliases) ? aliases : []).filter((n) => typeof n === 'string' && n);
             if (ctx.animeEpisode) episode = ctx.animeEpisode;
             if (ctx.animeSeason) season = ctx.animeSeason;
         }
@@ -268,11 +285,22 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         names = names.filter(Boolean);
         if (!names.length) return [];
         const posts = await allPosts();
+        // Rank every matching post: an exact title beats a prefix match, and a series request
+        // prefers "season" posts over the franchise's movies (and vice versa for movies).
         let post = null;
-        for (const n of names) {
-            post = posts.find((p) => titleMatches(n, p.title));
-            if (post) break;
-        }
+        let bestScore = -Infinity;
+        names.forEach((n, ni) => {
+            const want = normTitle(n).replace(/^the /, '');
+            posts.forEach((p) => {
+                if (!titleMatches(n, p.title)) return;
+                const movieLike = /-movie-|-(19|20)\d\d-/.test(p.slug);
+                const seasonLike = /-season-|-s\d{1,2}-|-series-|-episodes?-/.test(p.slug);
+                let score = (p.title.replace(/^the /, '') === want ? 2 : 0) - ni * 0.1;
+                if (isTv) score += (seasonLike ? 3 : 0) - (movieLike && !seasonLike ? 3 : 0);
+                else score += (movieLike ? 3 : 0) - (seasonLike ? 3 : 0);
+                if (score > bestScore) { bestScore = score; post = p; }
+            });
+        });
         if (!post) { log('no match for ' + names.join(' / ')); return []; }
         log('post ' + post.url);
         const html = await getText(post.url, { Referer: SITE + '/' });

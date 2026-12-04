@@ -511,6 +511,7 @@ function uniq(list) {
 var SITE = 'https://kissasian.com.gr';
 var MIRROR = 'https://myasiantv.com.bz';
 var PROVIDER = 'KissAsian';
+var MIRROR_GRACE_MS = 4500;
 
 function slugify(s) {
   return decodeEntities(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -630,10 +631,15 @@ async function getStreams(tmdbId, mediaType, season, episode) {
       episode: isTv ? episode : 0
     };
     if (!want.year || !want.names.length) return [];
-    var groups = await Promise.all([
-      kissasianStreams(want).catch(function () { return []; }),
-      myasiantvStreams(want).catch(function () { return []; })
-    ]);
+    // MyAsianTV's hoster chain (zumivids -> Vidmoly/StreamWish) can take ~9 s. When KissAsian's own
+    // DramaVibe links are already in hand, wait for the mirror only until MIRROR_GRACE_MS overall.
+    var started = Date.now();
+    var mirrorTask = myasiantvStreams(want).catch(function () { return []; });
+    var main = await kissasianStreams(want).catch(function () { return []; });
+    var mirror = main.length
+      ? await Promise.race([mirrorTask, new Promise(function (r) { setTimeout(function () { r([]); }, Math.max(500, MIRROR_GRACE_MS - (Date.now() - started))); })])
+      : await mirrorTask;
+    var groups = [main, mirror];
     var label = title + ' (' + want.year + ')' + (isTv ? ' · ' + (season > 1 ? 'S' + season + ' ' : '') + 'E' + episode : '');
     var lang = info.original_language || 'und';
     var out = [].concat.apply([], groups).map(function (s) {

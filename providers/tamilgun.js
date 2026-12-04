@@ -609,6 +609,26 @@ function postMatchesYear(html, year) {
   return published >= year && published <= year + 4;
 }
 
+// Like Promise.all over arrays of streams, but once one embed has produced streams the others
+// get only graceMs more: a hanging mirror (e.g. tamils.life) must not hold back a ready answer.
+function settleSoon(tasks, graceMs) {
+  return new Promise(function (resolve) {
+    var results = tasks.map(function () { return []; });
+    var left = tasks.length;
+    var timer = null;
+    function done() { if (timer) clearTimeout(timer); resolve(results.slice()); }
+    if (!left) return done();
+    tasks.forEach(function (t, i) {
+      Promise.resolve(t).catch(function () { return []; }).then(function (r) {
+        results[i] = r || [];
+        left--;
+        if (!left) return done();
+        if (results[i].length && !timer) timer = setTimeout(done, graceMs);
+      });
+    });
+  });
+}
+
 async function getStreams(tmdbId, mediaType, season, episode) {
   if (mediaType !== 'movie') return [];
   var id = String(tmdbId || '').replace(/^tmdb:/, '');
@@ -636,9 +656,9 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         return list.embeds;
       }));
       var urls = uniq([].concat.apply([], expanded)).filter(function (u) { return !/spirituallifewell\.com\/(?:videos|embed)\//.test(u); });
-      var resolved = await Promise.all(urls.map(function (u) {
+      var resolved = await settleSoon(urls.map(function (u) {
         return /playallu\./.test(u) ? resolvePlayallu(u).catch(function () { return []; }) : resolveEmbed(u, SITE + '/');
-      }));
+      }), 1500);
       return direct.concat([].concat.apply([], resolved)).map(function (s) {
         return {
           name: PROVIDER + ' · ' + s.host + ' · Tamil',

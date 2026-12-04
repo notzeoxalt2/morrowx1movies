@@ -158,8 +158,12 @@ function b64decode(s) {
     } catch (e) { return ''; }
 }
 
+function stripAccents(s) {
+    try { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { return s; }
+}
+
 function normTitle(s) {
-    return decodeHtml(String(s || '')).toLowerCase()
+    return stripAccents(decodeHtml(String(s || ''))).toLowerCase()
         .replace(/&/g, ' and ').replace(/['’`]/g, '')
         .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -501,7 +505,20 @@ async function extractJwEmbed(embedUrl, referer) {
     const headers = { Referer: origin + '/', Origin: origin, 'User-Agent': UA };
     // Several mirrors of one file: keep the first that answers with a playlist.
     const urls = files.slice(0, 3).map((f) => absUrl(f, finalUrl));
-    const states = await Promise.all(urls.map((u) => /\.m3u8/.test(u) ? checkPlaylist(u, headers) : checkLink(u, headers)));
+    // Checked in parallel; the first mirror that answers 'ok' wins without waiting for slower/dead ones.
+    const states = urls.map(() => 'pending');
+    await new Promise((resolve) => {
+        let left = urls.length;
+        urls.forEach((u, i) => {
+            Promise.resolve(/\.m3u8/.test(u) ? checkPlaylist(u, headers) : checkLink(u, headers))
+                .catch(() => 'unknown')
+                .then((st) => {
+                    states[i] = st;
+                    left--;
+                    if (st === 'ok' || !left) resolve();
+                });
+        });
+    });
     let pick = states.indexOf('ok');
     if (pick < 0) pick = states.indexOf('unknown');
     if (pick < 0) return null;
@@ -518,7 +535,9 @@ async function extractJwEmbed(embedUrl, referer) {
 // ---------------------------------------------------------------------------
 const SITE_URLS = ['https://www.1tamilblasters.shop'];
 const SITEMAP_COUNT_MAX = 12;
-const SUPPORTED_EMBEDS = /lplaygo\.|lulustream\.|lulust\.|luluvdo\.|vidmoly\./i;
+// StreamWish mirrors (wishonly, swishsrv, iplayerhls, ...) serve the packed JWPlayer page directly;
+// strwish.com / dhcplay.com answer with a script loader and are skipped.
+const SUPPORTED_EMBEDS = /lplaygo\.|lulustream\.|lulust\.|luluvdo\.|vidmoly\.|wishonly\.|streamwish\.|swishsrv\.|iplayerhls\.|playerwish\.|embedwish\./i;
 const SITEMAP_CACHE_MS = 3 * 3600 * 1000;
 
 async function sitemapUrls(base) {
@@ -542,10 +561,15 @@ function findPosts(urls, meta, isTv, season, episode) {
     for (const u of urls) {
         const path = (u.match(/^https?:\/\/[^/]+\/([^/]+)\/$/) || [])[1];
         if (!path) continue;
+        // Older posts have no year in the slug ("leo/", "leo-2/"): kept for movies, checked later.
+        if (!isTv && (path === slug || path === alt || new RegExp('^(?:' + slug + (alt ? '|' + alt : '') + ')-\\d$').test(path))) {
+            out.push({ url: u, lang: '', noYear: true });
+            continue;
+        }
         const start = path.indexOf(slug + '-') === 0 ? slug.length + 1 : alt && path.indexOf(alt + '-') === 0 ? alt.length + 1 : 0;
         if (!start) continue;
         const rest = path.slice(start);
-        const ym = rest.match(/^((?:19|20)\d{2})-/);
+        const ym = rest.match(/^((?:19|20)\d{2})(?:-|$)/);
         if (!ym) continue;
         const year = Number(ym[1]);
         const tv = rest.match(/-s0*(\d+)-ep-?0*(\d+)(?:-0*(\d+))?/);
@@ -561,9 +585,11 @@ function findPosts(urls, meta, isTv, season, episode) {
             out.push({ url: u, lang: rest.slice(5) });
         }
     }
-    // Hindi versions first, then the rest.
-    out.sort((a, b) => (/hin/.test(b.lang) ? 1 : 0) - (/hin/.test(a.lang) ? 1 : 0));
-    return out.slice(0, 4);
+    // Year-tagged posts first (no-year posts only when nothing else matched), Hindi versions first.
+    const dated = out.filter((p) => !p.noYear);
+    const list = dated.length ? dated : out;
+    list.sort((a, b) => (/hin/.test(b.lang) ? 1 : 0) - (/hin/.test(a.lang) ? 1 : 0));
+    return list.slice(0, 6);
 }
 
 // Embeds of a post; for series each player is tied to the "Episode – NN" text before it.
@@ -587,6 +613,26 @@ function postEmbeds(html, isTv, episode) {
     return pick.filter((f) => SUPPORTED_EMBEDS.test(f.url));
 }
 
+// Like Promise.all over arrays of results, but once one task has produced results the others
+// get only graceMs more; slow mirrors then count as empty instead of holding the answer back.
+function settleSoon(tasks, graceMs) {
+    return new Promise((resolve) => {
+        const results = tasks.map(() => []);
+        let left = tasks.length;
+        let timer = null;
+        const done = () => { if (timer) clearTimeout(timer); resolve(results.slice()); };
+        if (!left) return done();
+        tasks.forEach((t, i) => {
+            Promise.resolve(t).catch(() => []).then((r) => {
+                results[i] = r || [];
+                left--;
+                if (!left) return done();
+                if (results[i].length && !timer) timer = setTimeout(done, graceMs);
+            });
+        });
+    });
+}
+
 async function getStreams(tmdbId, mediaType, season, episode) {
     const isTv = mediaType === 'tv' || mediaType === 'series';
     if (!isTv && mediaType !== 'movie') return [];
@@ -598,12 +644,24 @@ async function getStreams(tmdbId, mediaType, season, episode) {
         const posts = findPosts(urls, meta, isTv, Number(season), Number(episode));
         log('sitemap ' + urls.length + ' urls, posts: ' + posts.map((p) => p.url).join(' , '));
         if (!posts.length) return [];
-        const perPost = await Promise.all(posts.map(async (p) => {
+        const perPost = await settleSoon(posts.map(async (p) => {
             const html = await getText(p.url, { Referer: base + '/' });
             const heading = stripTags((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1] || '');
             const embeds = postEmbeds(html, isTv, episode).slice(0, 2);
-            const found = await Promise.all(embeds.map((e) => extractJwEmbed(e.url, base + '/').catch(() => null)));
-            return found.filter(Boolean).map((f) => ({
+            let found = await Promise.all(embeds.map((e) => extractJwEmbed(e.url, base + '/').catch(() => null)));
+            found = found.filter(Boolean);
+            if (p.noYear && meta.year) {
+                // No year in the slug: trust the post only when the player title carries a matching year.
+                found = found.filter((f) => {
+                    const y = (f.title.match(/\b((?:19|20)\d{2})\b/) || [])[1];
+                    return y && Math.abs(Number(y) - meta.year) <= 1;
+                });
+            }
+            if (p.noYear && !p.lang) {
+                const lm = (found[0] && found[0].title.match(/\b(Tamil|Telugu|Hindi|Malayalam|Kannada)\b/i)) || null;
+                p.lang = lm ? lm[1].toLowerCase() : '';
+            }
+            return found.map((f) => ({
                 url: f.url,
                 headers: f.headers,
                 subtitles: f.subtitles,
@@ -614,7 +672,7 @@ async function getStreams(tmdbId, mediaType, season, episode) {
                 langHint: /hin/.test(p.lang) ? 'Hindi' : '',
                 server: (f.headers.Origin || '').replace(/^https?:\/\//, '')
             }));
-        }));
+        }), 2500);
         return finalizeStreams([].concat.apply([], perPost), meta);
     } catch (e) {
         log('error ' + e.message);
