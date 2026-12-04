@@ -906,6 +906,16 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
       const fileKey = (item) => String(item.quality || "") + "|" + String(item.size || "").replace(/\s+/g, "").toUpperCase();
       const seekableKeys = new Set(live0.filter((item) => !/googleusercontent\.com\//i.test(item.url) && (item.check === "ok" || item.server === "R2")).map(fileKey));
       const live = live0.filter((item) => !(/googleusercontent\.com\//i.test(item.url) && seekableKeys.has(fileKey(item))));
+      // The same file's Worker/R2 copy (often still unchecked when results go out) for each Google
+      // 10Gbps link: the player plays the fast Google link and moves to this copy of the very same
+      // file when the viewer seeks, instead of jumping to another provider.
+      const seekCopy = {};
+      _0x5e6439.forEach((item) => {
+        if (/googleusercontent\.com\//i.test(item.url) || item.check === "dead") return;
+        const key = fileKey(item);
+        const rank = item.check === "ok" ? 0 : 1;
+        if (!seekCopy[key] || rank < seekCopy[key].rank) seekCopy[key] = { url: item.url, rank };
+      });
       console.log("[" + PROVIDER_NAME + "] Link check: " + checks.filter((c) => c === "ok").length + " working, " + checks.filter((c) => c === "unknown").length + " unverified, " + checks.filter((c) => c === "dead").length + " dead of " + _0x5e6439.length + " after " + (Date.now() - PROVIDER_START) + " ms");
       for (let _0x47c1f0 = 0; _0x47c1f0 < live.length; _0x47c1f0++) {
         const _0x54b73a = live[_0x47c1f0];
@@ -932,7 +942,16 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
           _0x413a01.data.title += " | ⏯️ Plays from start (no seeking/resume)";
           _0x413a01.data.description = _0x413a01.data.title;
           _0x413a01.data.size = _0x413a01.data.title;
-          _0x413a01.data.behaviorHints = Object.assign({}, _0x413a01.data.behaviorHints, { seekable: false });
+          const copy = seekCopy[fileKey(_0x54b73a)];
+          _0x413a01.data.behaviorHints = Object.assign({}, _0x413a01.data.behaviorHints, copy
+            ? { seekable: false, morrowSeekUrl: copy.url }
+            : { seekable: false });
+          if (copy) {
+            _0x413a01.data.name = _0x413a01.data.name.replace(" | No seek", " | Seeks via mirror");
+            _0x413a01.data.title = _0x413a01.data.title.replace("⏯️ Plays from start (no seeking/resume)", "⏩ Seeking moves to the same file's mirror");
+            _0x413a01.data.description = _0x413a01.data.title;
+            _0x413a01.data.size = _0x413a01.data.title;
+          }
         }
         _0x3d0688.push(_0x413a01);
       }
