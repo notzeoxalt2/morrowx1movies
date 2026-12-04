@@ -927,11 +927,12 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         const verified = _0x54b73a.check === "ok";
         const badge = verified ? "✅ Working" : "⚠️ Unverified";
         // Leading zero-width tag keeps verified links ahead of unverified ones in name-sorted lists.
-        _0x413a01.data.name = (verified ? "​" : "﻿") + _0x413a01.data.name.replace(PROVIDER_NAME + " |", PROVIDER_NAME + " " + (verified ? "✅" : "⚠️") + " |") + " | " + (_0x54b73a.server || "Worker");
+        _0x413a01.data.name = (verified ? "​" : "﻿") + _0x413a01.data.name.replace(PROVIDER_NAME + " |", PROVIDER_NAME + " " + (verified ? "✅" : "⚠️") + " |");
         _0x413a01.data.title += " | " + badge;
         _0x413a01.data.description = _0x413a01.data.title;
         _0x413a01.data.size = _0x413a01.data.title;
         _0x413a01.verified = verified;
+        _0x413a01.noSeek = false;
         // Google "video-downloads" files (the 10Gbps server) ignore byte ranges: they play from the
         // start but cannot seek or resume mid-way. Say so; the shared play-check snippet lists them after
         // seekable mirrors and drops them when a seekable mirror of the same file answered.
@@ -946,9 +947,11 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
           _0x413a01.data.behaviorHints = Object.assign({}, _0x413a01.data.behaviorHints, copy
             ? { seekable: false, morrowSeekUrl: copy.url }
             : { seekable: false });
+          _0x413a01.noSeek = !copy;
           if (copy) {
-            _0x413a01.data.name = _0x413a01.data.name.replace(" | No seek", " | Seeks via mirror");
-            _0x413a01.data.title = _0x413a01.data.title.replace("⏯️ Plays from start (no seeking/resume)", "⏩ Seeking moves to the same file's mirror");
+            // Seeks fine through its copy: no warning in the list.
+            _0x413a01.data.name = _0x413a01.data.name.replace(" | No seek", "");
+            _0x413a01.data.title = _0x413a01.data.title.replace(" | ⏯️ Plays from start (no seeking/resume)", "");
             _0x413a01.data.description = _0x413a01.data.title;
             _0x413a01.data.size = _0x413a01.data.title;
           }
@@ -956,6 +959,10 @@ function getStreams(_0x4254aa, _0xc04dac, _0x5fa589 = null, _0x4eb021 = null, _0
         _0x3d0688.push(_0x413a01);
       }
       _0x3d0688.sort((_0x584dc8, _0x54da6d) => {
+        // Links that can't seek at all go to the bottom; working, seekable ones stay on top.
+        if (_0x584dc8.noSeek !== _0x54da6d.noSeek) {
+          return _0x584dc8.noSeek ? 1 : -1;
+        }
         if (_0x584dc8.verified !== _0x54da6d.verified) {
           return _0x584dc8.verified ? -1 : 1;
         }
@@ -1323,6 +1330,8 @@ var MORROW_NET_CHECK = false; // per provider: network play check on (true) or s
   }
   function seekTier(s) {
     var bh = s.behaviorHints || {}, url = String(s.url || "");
+    // A no-seek link that carries the same file's seekable copy seeks through it: rank it as a mirror.
+    if (bh.morrowSeekUrl) return 2;
     if (bh.seekable === false || NO_RANGE_RE.test(url)) return 3;
     if (bh.morrowSlow || /^https?:\/\/[^\/?#]+\.workers\.dev\//i.test(url)) return 2;
     return 1;
