@@ -1,6 +1,6 @@
 {
   "name": "Morrow Movies & TV",
-  "version": "1.24.0",
+  "version": "1.24.1",
   "description": "Morrow movie and TV adapters. Exact title/season/episode and native playback findings are listed in PROVIDER_STATUS.md.",
   "scrapers": [
     {
@@ -344,7 +344,7 @@
         "tv"
       ],
       "filename": "providers/movieblast.js",
-      "enabled": true,
+      "enabled": false,
       "hasSettings": true,
       "formats": [
         "mp4",
@@ -706,7 +706,7 @@
         "movie"
       ],
       "filename": "providers/worldfree4u.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mkv",
         "mp4"
@@ -791,7 +791,7 @@
         "tv"
       ],
       "filename": "providers/vidbolt.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "m3u8",
         "mp4"
@@ -1060,7 +1060,7 @@
         "tv"
       ],
       "filename": "providers/jadoocinema.js",
-      "enabled": true,
+      "enabled": false,
       "formats": [
         "mp4"
       ],
